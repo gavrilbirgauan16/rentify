@@ -13,7 +13,13 @@
     "backup": "node scripts/backup-db.js",
     "seteaza-parola": "node scripts/seteaza-parola.js",
     "test-orm": "node src/TestORM_CodeFirst/test.js",
-    "test-orm-loading": "node src/TestORM_CodeFirst/loading.js"
+    "test-orm-loading": "node src/TestORM_CodeFirst/loading.js",
+    "server:porneste": "node scripts/server.js porneste",
+    "server:opreste": "node scripts/server.js opreste",
+    "server:stare": "node scripts/server.js stare",
+    "server:jurnal": "node scripts/server.js jurnal",
+    "server:automat": "node scripts/server.js activeaza",
+    "server:manual": "node scripts/server.js dezactiveaza"
   },
   "keywords": [],
   "author": "Birgauan Gavril",
