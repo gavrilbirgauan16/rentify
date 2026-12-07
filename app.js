@@ -1,4 +1,5 @@
-// Rentify - aplicatia web MVC (Express + EJS + Bootstrap), peste baza rentify_cf creata prin Code First.
+// Rentify - serverul aplicatiei (Express), peste baza rentify_cf creata prin Code First. Un singur server serveste:
+//   interfata React pentru utilizatori (client/dist), API-ul JSON (/api) si panoul adminului (MVC cu EJS, /admin).
 const config = require('./config'); // citeste si verifica .env (se opreste daca lipseste ceva)
 const express = require('express');
 const session = require('express-session');
@@ -8,13 +9,11 @@ const { retineAdresaClientului } = require('./middleware/limitaCereri');
 const path = require('path');
 const context = require('./src/Repository_CodeFirst/context');
 const { scopPeCerere } = require('./infrastructura/container'); // Dependency Injection (laboratorul 10)
-const { incarcaUtilizator, cereParolaNoua } = require('./middleware/autentificare');
+const { incarcaUtilizator } = require('./middleware/autentificare');
 const { pregatesteToken, verificaToken } = require('./middleware/csrf');
 const autentificareRouter = require('./routes/autentificare');
-const conturiRouter = require('./routes/conturi');
-const contRouter = require('./routes/cont');
 const adminRouter = require('./routes/admin');
-const proprietarRouter = require('./routes/proprietar');
+const { interfataReact } = require('./middleware/interfataReact');
 const apiRouter = require('./routes/api');
 const { verificaConexiunea } = require('./servicii/email');
 
@@ -87,18 +86,11 @@ app.use((req, res, next) => {
 // Protectie CSRF: token pentru formulare + verificarea lui la fiecare trimitere (POST)
 app.use(pregatesteToken);
 app.use(verificaToken);
-app.use(cereParolaNoua); // parola temporara -> intai alegi una noua
 
 // Rute
-app.get('/', (req, res) => {
-  if (res.locals.utilizator && res.locals.utilizator.rol === 'admin') return res.redirect('/admin');
-  res.render('acasa');
-});
-app.use(autentificareRouter);    // /autentificare, /iesire
-app.use(conturiRouter);          // /inregistrare, /confirmare, /parola-uitata, /resetare (publice)
-app.use('/cont', contRouter);     // /cont - profil, parola, email (orice utilizator conectat)
-app.use('/admin', adminRouter);  // tot ce e de admin (protejat)
-app.use('/proprietar', proprietarRouter); // zona proprietarului (protejata: doar rolul proprietar)
+app.use(autentificareRouter);    // /iesire (din paginile adminului); /autentificare -> /intrare
+app.use('/admin', adminRouter);  // tot ce e de admin (protejat; MVC cu EJS)
+app.use(interfataReact());       // orice alta pagina: interfata React (client/dist), cu React Router
 
 // 404 - nicio ruta nu s-a potrivit
 app.use((req, res) => {
