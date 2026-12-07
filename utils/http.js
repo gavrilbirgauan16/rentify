@@ -19,8 +19,9 @@ function mesajFlash(req, text, tip = 'success') {
 
 // Unde ne intoarcem dupa un buton (ex. Dezactiveaza din lista filtrata): doar adrese din sectiunea data,
 // ca nimeni sa nu poata trimite utilizatorul pe alt site. Altfel, inapoi la lista sectiunii.
+// O cerere POST fara continut (ex. trimisa de un program, nu de formular) nu are req.body: atunci, la lista.
 function adresaInapoi(req, sectiune) {
-  const a = req.body.inapoi;
+  const a = req.body?.inapoi;
   const buna = typeof a === 'string' && !a.includes('//') && (a === sectiune || a.startsWith(`${sectiune}/`) || a.startsWith(`${sectiune}?`));
   return buna ? a : sectiune;
 }

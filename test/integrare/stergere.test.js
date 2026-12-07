@@ -118,7 +118,9 @@ test('adminul vede anuntul la "Sterse" si il restaureaza ca ciorna (o singura da
   assert.equal((await admin.get('/admin/anunturi')).date.includes(anunt.titlu), false); // lista obisnuita: nu
   assert.equal((await admin.get('/admin/anunturi?sterse=da')).date.includes(anunt.titlu), true); // la "Sterse": da
 
-  await admin.post(`/admin/anunturi/${anunt.id}/restaureaza`);
+  // Raspunsul conteaza si el: inainte, o cerere fara continut restaura anuntul, dar raspundea cu eroare 500.
+  const r = await admin.post(`/admin/anunturi/${anunt.id}/restaureaza`);
+  assert.equal(r.status, 200); // dupa redirectionare: lista, fara eroare
   const rand = await dinBaza(anunt.id);
   assert.equal(rand.sters_la, null);
   assert.equal(rand.stare, 'ciorna');
