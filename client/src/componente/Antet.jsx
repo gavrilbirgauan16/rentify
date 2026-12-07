@@ -11,6 +11,7 @@ import { useAntetInteligent } from '../hooks/useAntetInteligent.js';
 function paginiPentru(utilizator) {
   const pagini = [{ adresa: '/cautare', text: 'Caută locuințe' }];
   if (utilizator?.rol === 'proprietar') pagini.push({ adresa: '/proprietar/anunturi', text: 'Anunțurile mele' });
+  if (utilizator?.rol === 'chirias') pagini.push({ adresa: '/chirias/favorite', text: 'Favoritele mele' });
   if (utilizator) pagini.push({ adresa: '/cont', text: 'Contul meu' });
   return pagini;
 }

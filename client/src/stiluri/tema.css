@@ -725,6 +725,29 @@ select.intrare {
 /* "Ai uitat parola?" - mic, aliniat la dreapta sub parola (cardul de intrare trebuie sa incapa fara derulare) */
 .link-uitat { align-self: flex-end; margin-top: -4px; font-size: .85rem; font-weight: 600; color: var(--principal); text-underline-offset: 3px; }
 
+/* ---------- Zona chiriasului ---------- */
+/* Favoritele: aceeasi grila ca la cautare; sub fiecare card, data salvarii si "Scoate" */
+.lista-favorite { list-style: none; margin: 12px 0 0; padding: 0; }
+.favorit { display: flex; flex-direction: column; gap: 8px; }
+.bara-favorit { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; }
+.bara-favorit .buton { padding: .45em 1em; font-size: .88rem; }
+/* Anuntul iesit de pe site: estompat, iar cardul nu mai duce nicaieri (pagina lui nu mai e publica) */
+.favorit.indisponibil .card-anunt { opacity: .55; filter: grayscale(.6); }
+.favorit.indisponibil .link-card { pointer-events: none; }
+
+/* Contactarile: un rand pe anunt, cu telefonul in dreapta */
+.lista-contactari { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.card-contactare {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 16px 20px;
+  background: var(--suprafata); border: 1px solid var(--bordura); border-radius: var(--raza); box-shadow: var(--umbra);
+  border-left: 4px solid var(--accent);
+}
+.card-contactare.indisponibil { border-left-color: var(--bordura); opacity: .8; }
+.card-contactare h3 { margin: 0 0 4px; font-size: 1.1rem; }
+.card-contactare h3 a { color: var(--text); text-decoration: none; }
+.card-contactare h3 a:hover { color: var(--principal); text-decoration: underline; text-underline-offset: 3px; }
+.card-contactare .telefon { text-decoration: none; white-space: nowrap; }
+
 /* ---------- Contul meu ---------- */
 /* Doua coloane pe ecran lat (datele | parola + email), una singura pe ecran ingust */
 .grila-setari { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 16px; align-items: start; }
