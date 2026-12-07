@@ -52,7 +52,8 @@ function conditie(f) {
 }
 
 class Jurnal {
-  constructor({ jurnalAccessor }) {
+  constructor({ jurnalAccessor, logger }) {
+    this.log = logger.child({ modul: 'jurnal' });
     this.jurnal = jurnalAccessor;
   }
 
@@ -70,7 +71,7 @@ class Jurnal {
         detalii: detalii ? String(detalii).slice(0, 500) : null,
       });
     } catch (eroare) {
-      console.error('Nu am putut scrie in jurnalul de administrare:', eroare.message);
+      this.log.error('Nu am putut scrie in jurnalul de administrare', { actiune, entitate, id: entitateId, eroare: eroare.message });
     }
   }
 

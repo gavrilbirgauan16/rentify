@@ -16,6 +16,7 @@ const adminRouter = require('./routes/admin');
 const { interfataReact } = require('./middleware/interfataReact');
 const apiRouter = require('./routes/api');
 const { verificaConexiunea } = require('./servicii/email');
+const { logger } = require('./infrastructura/logger'); // logurile (laboratorul 11)
 
 const app = express();
 
@@ -97,9 +98,10 @@ app.use((req, res) => {
   res.status(404).render('eroare', { titlu: 'Pagina nu există', mesaj_eroare: 'Adresa accesată nu există.' });
 });
 
-// 500 - eroare neprevazuta: detaliile raman in consola, utilizatorul vede un mesaj simplu
+// 500 - eroare neprevazuta: detaliile (cu "stack trace") ajung in log, utilizatorul vede un mesaj simplu
+const logHttp = logger.child({ modul: 'http' });
 app.use((err, req, res, next) => {
-  console.error(err);
+  logHttp.error(`${req.method} ${req.originalUrl}: ${err.message}`, { utilizator: res.locals.utilizator?.id, stack: err.stack });
   if (res.headersSent) return next(err);
   res.status(500).render('eroare', { titlu: 'A apărut o eroare', mesaj_eroare: 'Încearcă din nou mai târziu.' });
 });
@@ -109,7 +111,7 @@ app.use((err, req, res, next) => {
 // fara sa ocupe portul 3000 si fara mesajele de pornire.
 if (require.main === module) {
   const server = app.listen(config.port, () => {
-    console.log(`Rentify ruleaza la http://localhost:${config.port}`);
+    logger.info(`Rentify ruleaza la http://localhost:${config.port}`);
     verificaConexiunea(); // afiseaza daca emailurile pot pleca (SMTP din .env)
   });
 

@@ -81,13 +81,16 @@ async function porneste() {
   for (let i = 0; i < 30; i++) { // cel mult ~15 secunde
     await asteapta(500);
     if (await raspunde()) {
+      // Rezultatul se scrie si in jurnal: la pornirea automata nu exista o fereastra in care sa-l vezi.
+      fs.appendFileSync(JURNAL, `Serverul raspunde la ${ADRESA} (proces ${copil.pid}). Logurile aplicatiei: logs/aplicatie-*.log\n`);
       console.log(`Serverul a pornit: ${ADRESA}  (jurnalul: logs/server.log)`);
       return;
     }
-    if (!pidSalvat()) break; // procesul s-a oprit singur (ex. baza de date oprita)
+    if (!pidSalvat()) break; // procesul s-a oprit singur (ex. o eroare la pornire)
   }
+  fs.appendFileSync(JURNAL, 'Serverul NU raspunde dupa pornire (vezi randurile de mai sus si logs/aplicatie-*.log).\n');
   console.log('Serverul nu raspunde. Uita-te in jurnal: npm run server:jurnal');
-  process.exitCode = 1;
+  process.exitCode = 1; // Task Scheduler vede eroarea si mai incearca (RestartOnFailure)
 }
 
 async function opreste() {
@@ -133,11 +136,49 @@ function activitateExista() {
   }
 }
 
+// Caracterele speciale din XML (&, <, >, ") din cai si nume.
+const xml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// Descrierea completa a activitatii. Cu "schtasks /SC ONLOGON" simplu, Windows pune setari implicite nepotrivite
+// pentru un laptop: NU porneste pe baterie si opreste activitatea cand scoti incarcatorul. Aici le alegem noi:
+// - pe baterie: porneste si nu se opreste;
+// - la 20 de secunde dupa logare (Windows si PostgreSQL termina de pornit);
+// - daca pornirea esueaza (cod de iesire diferit de 0): inca 3 incercari, la cate un minut;
+// - fara fereastra: node.exe ruleaza prin "conhost.exe --headless" (consola ascunsa), deci nu apare nicio
+//   fereastra neagra care sa fie inchisa din greseala.
+function descriereActivitate() {
+  const utilizator = `${process.env.USERDOMAIN}\\${process.env.USERNAME}`;
+  const argumente = `--headless "${process.execPath}" "${__filename}" porneste`;
+  return `<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo><Description>Porneste serverul Rentify (http://localhost:${PORT}) in fundal, la logare.</Description></RegistrationInfo>
+  <Triggers>
+    <LogonTrigger><Enabled>true</Enabled><UserId>${xml(utilizator)}</UserId><Delay>PT20S</Delay></LogonTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Autor"><UserId>${xml(utilizator)}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <ExecutionTimeLimit>PT10M</ExecutionTimeLimit>
+    <RestartOnFailure><Interval>PT1M</Interval><Count>3</Count></RestartOnFailure>
+    <Enabled>true</Enabled>
+  </Settings>
+  <Actions Context="Autor">
+    <Exec><Command>conhost.exe</Command><Arguments>${xml(argumente)}</Arguments><WorkingDirectory>${xml(RADACINA)}</WorkingDirectory></Exec>
+  </Actions>
+</Task>`;
+}
+
 function activeaza() {
-  // Ce ruleaza Windows la logare: node.exe (acelasi cu care rulezi acum) + acest script + "porneste".
-  const comanda = `"${process.execPath}" "${__filename}" porneste`;
+  // schtasks citeste descrierea dintr-un fisier XML (UTF-16), pe care il stergem imediat dupa.
+  const fisier = path.join(require('os').tmpdir(), `rentify-activitate-${process.pid}.xml`);
+  fs.writeFileSync(fisier, '﻿' + descriereActivitate(), 'utf16le');
   try {
-    schtasks(['/Create', '/F', '/TN', NUME_ACTIVITATE, '/SC', 'ONLOGON', '/RL', 'LIMITED', '/TR', comanda]);
+    schtasks(['/Create', '/F', '/TN', NUME_ACTIVITATE, '/XML', fisier]);
     console.log(`Gata: serverul porneste singur la fiecare logare in Windows ("${NUME_ACTIVITATE}" in Task Scheduler).`);
     console.log(`Il poti porni si acum: npm run server:porneste`);
   } catch (e) {
@@ -147,6 +188,8 @@ function activeaza() {
       console.log('Deschide CMD "ca administrator" (clic dreapta pe Command Prompt -> Run as administrator) si ruleaza din nou comanda.');
     }
     process.exitCode = 1;
+  } finally {
+    fs.rmSync(fisier, { force: true });
   }
 }
 

@@ -3,6 +3,7 @@
 // Fiecare metoda intoarce un rezultat; controllerul decide cum il arata:
 //   { negasit: true } | { model, erori } | rezultatul reusit.
 const PlanViewModel = require('../models/PlanViewModel');
+const { PREFIXE } = require('./cache');
 
 const NUME_FOLOSIT = 'Există deja un plan cu acest nume pentru acest rol.';
 
@@ -15,7 +16,7 @@ class PlanuriAdmin {
 
   // Dupa orice schimbare a unui plan, oferta din cache nu mai e valabila: o golim, ca toti sa vada imediat planul nou.
   #golesteCache() {
-    this.cache.sterge('planuri:');
+    this.cache.stergeDupaPrefix(PREFIXE.PLANURI);
   }
 
   async lista(rol) {

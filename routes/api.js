@@ -15,6 +15,7 @@ const AnunturiProprietarApiController = require('../controllers/api/AnunturiProp
 const AbonamentApiController = require('../controllers/api/AbonamentApiController');
 const { incarcaImagini } = require('../middleware/incarcareImagini');
 const { actiune } = require('../infrastructura/container'); // DI: controllerele isi primesc serviciile
+const logApi = require('../infrastructura/logger').logger.child({ modul: 'api' }); // erorile neprevazute (laboratorul 11)
 const { cereConectatApi, cereAutentificareApi, cereRolApi } = require('../middleware/autentificare');
 
 const router = express.Router();
@@ -124,7 +125,7 @@ router.use((req, res) => res.status(404).json({ eroare: 'Adresa API nu există.'
 router.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed') return res.status(400).json({ eroare: 'Body-ul nu este JSON valid.' });
   if (err.type === 'entity.too.large') return res.status(413).json({ eroare: 'Body-ul este prea mare.' });
-  console.error(err);
+  logApi.error(`${req.method} ${req.originalUrl}: ${err.message}`, { utilizator: res.locals.utilizator?.id, stack: err.stack });
   res.status(500).json({ eroare: 'Eroare pe server. Încearcă din nou mai târziu.' });
 });
 

@@ -11,7 +11,8 @@ const Evenimente = require('./evenimente');
 const { azi } = require('./date');
 
 class Conturi {
-  constructor({ utilizatorAccessor, planAccessor, tokenuri, evenimente }) {
+  constructor({ utilizatorAccessor, planAccessor, tokenuri, evenimente, logger }) {
+    this.log = logger.child({ modul: 'conturi' });
     this.utilizatori = utilizatorAccessor;
     this.planuri = planAccessor;
     this.tokenuri = tokenuri;
@@ -49,6 +50,7 @@ class Conturi {
     }
     try {
       const u = await this.utilizatori.creeazaCont(model.rol, { ...model.catreDate(), email: model.email }, await hashParola(model.parola));
+      this.log.info('Cont nou (asteapta confirmarea emailului)', { utilizator: u.id, rol: model.rol });
       await this.trimiteConfirmarea(u);
     } catch (eroare) {
       if (eroare.code !== 'P2002') throw eroare; // P2002: s-a creat chiar acum un cont cu aceeasi adresa (doua trimiteri simultane)
@@ -62,8 +64,9 @@ class Conturi {
     if (!t) return false;
     const rol = t.utilizator.rol.nume;
     const plan = await this.planuri.getGratuit(rol);
-    if (!plan) console.error(`Nu exista un plan gratuit activ pentru rolul "${rol}": contul a fost confirmat fara abonament.`);
+    if (!plan) this.log.warn('Nu exista un plan gratuit activ: contul a fost confirmat fara abonament', { rol });
     await this.utilizatori.confirmaEmail(t.utilizator.id, plan ? abonamentGratuit(plan.id, azi()) : null);
+    this.log.info('Cont confirmat prin email', { utilizator: t.utilizator.id, rol, planGratuit: Boolean(plan) });
     return true;
   }
 
@@ -107,6 +110,7 @@ class Conturi {
     await this.utilizatori.reseteazaParola(t.utilizator.id, await hashParola(noua));
     await this.utilizatori.inchideSesiunile(t.utilizator.id); // cine era conectat cu parola veche e scos afara
     await this.evenimente.publica(Evenimente.PAROLA_SCHIMBATA, { utilizator: { email: t.utilizator.email, prenume: t.utilizator.prenume }, cum: 'resetare', cand: new Date() });
+    this.log.info('Parola resetata prin linkul din email (toate sesiunile inchise)', { utilizator: t.utilizator.id });
     return { utilizatorId: t.utilizator.id };
   }
 }

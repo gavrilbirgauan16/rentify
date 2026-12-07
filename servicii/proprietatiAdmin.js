@@ -6,6 +6,7 @@
 const ProprietateViewModel = require('../models/ProprietateViewModel');
 const AnuntViewModel = require('../models/AnuntViewModel');
 const F = require('./filtre');
+const { PREFIXE } = require('./cache');
 
 // Sortarile listei (cheile apar in adresa: ?sort=oras).
 const SORTARI = {
@@ -32,11 +33,18 @@ function conditie(f) {
 }
 
 class ProprietatiAdmin {
-  constructor({ proprietateAccessor, utilizatorAccessor, verificariPlan, jurnal }) {
+  constructor({ proprietateAccessor, utilizatorAccessor, verificariPlan, jurnal, cache, logger }) {
     this.proprietati = proprietateAccessor;
     this.utilizatori = utilizatorAccessor;
     this.verificariPlan = verificariPlan;
     this.jurnal = jurnal;
+    this.cache = cache; // Singleton
+    this.log = logger.child({ modul: 'proprietatiAdmin' });
+  }
+
+  // Laboratorul 11: proprietatea apare pe anunturile publice - o schimbare a ei invalideaza anunturile din cache.
+  #golesteCache() {
+    this.cache.stergeDupaPrefix(PREFIXE.ANUNTURI);
   }
 
   // O pagina din lista filtrata + listele pentru filtre (orasele si proprietarii).
@@ -80,6 +88,7 @@ class ProprietatiAdmin {
     if (Object.keys(erori).length > 0) return { model, erori };
     const noua = await this.proprietati.addEntity(model.catreEntitate());
     await this.jurnal.noteaza(admin, 'creare', 'proprietate', noua.id, noua.denumire);
+    this.log.info('Proprietate adaugata de admin', { proprietate: noua.id, admin: admin.id });
     return { noua, avertizare: await this.verificariPlan.avertizareProprietati(noua.proprietar_id) };
   }
 
@@ -92,6 +101,8 @@ class ProprietatiAdmin {
     if (Object.keys(erori).length > 0) return { model, erori };
     const rezultat = await this.proprietati.updateEntity(id, model.catreEntitate());
     await this.jurnal.noteaza(admin, 'modificare', 'proprietate', id, model.denumire);
+    this.#golesteCache();
+    this.log.info('Proprietate modificata de admin', { proprietate: id, admin: admin.id });
     return { model, rezultat };
   }
 
@@ -101,6 +112,8 @@ class ProprietatiAdmin {
     if (!entitate) return { negasita: true };
     const rezultat = await this.proprietati.schimbaStare(id, stare);
     await this.jurnal.noteaza(admin, stare === 'inactiv' ? 'dezactivare' : 'activare', 'proprietate', id, entitate.denumire);
+    this.#golesteCache();
+    this.log.info(stare === 'inactiv' ? 'Proprietate dezactivata de admin' : 'Proprietate activata de admin', { proprietate: id, admin: admin.id });
     return { denumire: entitate.denumire, rezultat };
   }
 }

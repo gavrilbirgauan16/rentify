@@ -9,8 +9,9 @@ let amprentaFalsa = null;
 const amprentaPentruComparatie = async () => (amprentaFalsa ??= await hashParola('parola-inventata-pentru-timp-egal'));
 
 class Autentificare {
-  constructor({ utilizatorAccessor }) {
+  constructor({ utilizatorAccessor, logger }) {
     this.utilizatori = utilizatorAccessor;
+    this.log = logger.child({ modul: 'autentificare' });
   }
 
   // Verifica emailul si parola. Intoarce { u } daca se poate conecta, altfel { eroare, cod, neconfirmat }.
@@ -20,12 +21,20 @@ class Autentificare {
     const parola = String(parolaBruta || '');
     const u = email && parola ? await this.utilizatori.getByEmail(email) : null;
     const parolaBuna = await verificaParola(parola, u ? u.parola_hash : await amprentaPentruComparatie());
-    if (!u || !parolaBuna) return { eroare: 'Email sau parolă greșită.', cod: 401 };
-    if (u.stare === 'blocat') return { eroare: 'Contul tău este blocat. Contactează administratorul.', cod: 403 };
+    if (!u || !parolaBuna) {
+      // Fara adresa in log: o incercare gresita poate fi o greseala de scriere a emailului altcuiva.
+      this.log.warn('Conectare refuzata: email sau parola gresita', u ? { utilizator: u.id } : {});
+      return { eroare: 'Email sau parolă greșită.', cod: 401 };
+    }
+    if (u.stare === 'blocat') {
+      this.log.warn('Conectare refuzata: cont blocat', { utilizator: u.id });
+      return { eroare: 'Contul tău este blocat. Contactează administratorul.', cod: 403 };
+    }
     // Fara email confirmat nu intra (parola era corecta, deci putem spune de ce).
     if (!u.email_verificat) {
       return { eroare: 'Nu ți-ai confirmat încă adresa de email. Caută emailul de la Rentify (verifică și Spam) sau cere un link nou.', cod: 403, neconfirmat: true };
     }
+    this.log.info('Conectare reusita', { utilizator: u.id, rol: u.rol?.nume });
     return { u };
   }
 

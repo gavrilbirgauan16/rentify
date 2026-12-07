@@ -10,12 +10,14 @@ const AbonamentViewModel = require('../models/AbonamentViewModel');
 const PlanViewModel = require('../models/PlanViewModel');
 const { calculeazaSchimbarea } = require('./schimbarePlan');
 const D = require('./date');
+const { PREFIXE } = require('./cache');
 
 const lei = AbonamentViewModel.lei;
 const ROLURI = ['proprietar', 'chirias']; // rolurile care au abonament
 
 class Abonament {
-  constructor({ abonamentAccessor, planAccessor, verificariPlan, cache }) {
+  constructor({ abonamentAccessor, planAccessor, verificariPlan, cache, logger }) {
+    this.log = logger.child({ modul: 'abonament' });
     this.abonamente = abonamentAccessor;
     this.planuri = planAccessor;
     this.verificariPlan = verificariPlan;
@@ -25,7 +27,7 @@ class Abonament {
   // Oferta de planuri a unui rol, din cache (se citeste din baza de date cel mult o data la 10 minute;
   // adminul goleste "planuri:" cand schimba un plan).
   oferta(rol) {
-    return this.cache.obtine(`planuri:${rol}`, () => this.planuri.getOferta(rol));
+    return this.cache.obtine(`${PREFIXE.PLANURI}${rol}`, () => this.planuri.getOferta(rol));
   }
 
   // Cat a folosit din plan, dupa rol: { proprietati, anunturi } sau { contactari }.
@@ -120,12 +122,17 @@ class Abonament {
     const mesaj = calcul.tip === 'downgrade'
       ? `Planul „${plan.nume}” începe pe ${D.afiseaza(calcul.data_inceput)}, după ce se termină planul actual.${platit}`
       : `Ai trecut pe planul „${plan.nume}”, începând de azi.${platit}`;
+    this.log.info('Plan schimbat', {
+      utilizator: u.id, rol: u.rol, plan: plan.id, perioada, tip: calcul.tip, platit: plata ? plata.suma : 0, credit: calcul.credit,
+    });
     return { nou, plan, calcul, plata, mesaj };
   }
 
   // Renunta la schimbarea programata (inca neinceputa); platile ei se marcheaza rambursate. Intoarce cate s-au anulat.
-  anuleazaProgramate(u) {
-    return this.abonamente.anuleazaProgramate(u.id, D.azi());
+  async anuleazaProgramate(u) {
+    const anulate = await this.abonamente.anuleazaProgramate(u.id, D.azi());
+    if (anulate > 0) this.log.info('Schimbare de plan programata anulata (cu rambursare)', { utilizator: u.id, anulate });
+    return anulate;
   }
 }
 

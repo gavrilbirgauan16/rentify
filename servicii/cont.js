@@ -9,7 +9,8 @@ const { trimite } = require('./email');
 const Evenimente = require('./evenimente');
 
 class Cont {
-  constructor({ utilizatorAccessor, tokenuri, evenimente }) {
+  constructor({ utilizatorAccessor, tokenuri, evenimente, logger }) {
+    this.log = logger.child({ modul: 'cont' });
     this.utilizatori = utilizatorAccessor;
     this.tokenuri = tokenuri;
     this.evenimente = evenimente; // Singleton: anuntam "parola a fost schimbata" (alerta pe email o trimite un consumator)
@@ -44,6 +45,7 @@ class Cont {
     await this.utilizatori.seteazaParola(utilizatorId, await hashParola(parolaNoua));
     const u = await this.utilizatori.getProfil(utilizatorId);
     await this.evenimente.publica(Evenimente.PAROLA_SCHIMBATA, { utilizator: { email: u.email, prenume: u.prenume }, cum: 'schimbare', cand: new Date() });
+    this.log.info('Parola schimbata din cont', { utilizator: utilizatorId });
     return {};
   }
 
@@ -90,6 +92,7 @@ class Cont {
     }
     const e = emailuri.emailSchimbat(t.utilizator, t.email_nou);
     await trimite({ catre: t.utilizator.email, subiect: e.subiect, text: e.text, html: e.html });
+    this.log.info('Adresa de email schimbata (confirmata pe adresa noua)', { utilizator: t.utilizator.id });
     return { emailNou: t.email_nou };
   }
 }
