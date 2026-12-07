@@ -7,13 +7,22 @@ import Logo from './Logo.jsx';
 import { useSesiune } from '../sesiune/sesiune.js';
 import { useAntetInteligent } from '../hooks/useAntetInteligent.js';
 
-// Paginile din meniu, dupa cine e conectat. "end": activ doar pe adresa exacta.
+// Paginile din meniu, dupa cine e conectat: fiecare sectiune a zonei lui e o legatura separata (fara un clic in plus).
+// "Contul meu" e salutul din dreapta ("Bună, ..."). "end": activ doar pe adresa exacta.
+const ZONE = {
+  proprietar: [
+    { adresa: '/proprietar/anunturi', text: 'Anunțurile mele' },
+    { adresa: '/proprietar/proprietati', text: 'Proprietățile mele' },
+    { adresa: '/proprietar/abonament', text: 'Abonamentul meu' },
+  ],
+  chirias: [
+    { adresa: '/chirias/favorite', text: 'Favoritele mele' },
+    { adresa: '/chirias/contactari', text: 'Contactările mele' },
+    { adresa: '/chirias/abonament', text: 'Abonamentul meu' },
+  ],
+};
 function paginiPentru(utilizator) {
-  const pagini = [{ adresa: '/cautare', text: 'Caută locuințe' }];
-  if (utilizator?.rol === 'proprietar') pagini.push({ adresa: '/proprietar/anunturi', text: 'Anunțurile mele' });
-  if (utilizator?.rol === 'chirias') pagini.push({ adresa: '/chirias/favorite', text: 'Favoritele mele' });
-  if (utilizator) pagini.push({ adresa: '/cont', text: 'Contul meu' });
-  return pagini;
+  return [{ adresa: '/cautare', text: 'Caută locuințe' }, ...(ZONE[utilizator?.rol] ?? [])];
 }
 
 export default function Antet() {
