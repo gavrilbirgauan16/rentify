@@ -9,6 +9,7 @@
 const { createContainer, asClass, asValue, InjectionMode } = require('awilix');
 
 const context = require('../src/Repository_CodeFirst/context');
+const { logger } = require('./logger');
 const AbonamentAccessor = require('../src/NivelAccesDate/AbonamentAccessor');
 const AnuntAccessor = require('../src/NivelAccesDate/AnuntAccessor');
 const ContactareAccessor = require('../src/NivelAccesDate/ContactareAccessor');
@@ -57,6 +58,8 @@ function creeazaContainer() {
     // PrismaClient tine un "pool" de conexiuni la PostgreSQL: daca am crea unul nou la fiecare cerere,
     // baza de date ar ramane repede fara conexiuni libere.
     context: asValue(context),
+    // Logurile (laboratorul 11, Winston): un singur logger pentru toata aplicatia - Singleton.
+    logger: asValue(logger),
     // Cache-ul (planurile etc.): tot Singleton - trebuie sa supravietuiasca intre cereri, altfel n-ar folosi la nimic.
     cache: asClass(Cache).singleton(),
     // Magistrala de evenimente: Singleton - abonarile consumatorilor se fac o data, la pornire, pentru toate cererile.
