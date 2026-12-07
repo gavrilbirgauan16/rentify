@@ -1,4 +1,7 @@
-// Regulile pentru "Abonamentul meu" (proprietarul), scrise O SINGURA DATA si folosite de pagini si de API.
+// Regulile pentru "Abonamentul meu" (proprietar SAU chirias), scrise O SINGURA DATA si folosite de pagini si de API.
+// Fiecare rol isi alege DOAR planurile rolului lui; difera doar limitele afisate:
+//   proprietar - proprietati active si anunturi publicate;   chirias - contactari de proprietari luna aceasta.
+// Metodele primesc utilizatorul conectat: u = { id, rol } (din sesiune, niciodata din cerere).
 // Regula de aur la bani: din cerere se citesc DOAR planul si perioada. Pretul, creditul si datele se calculeaza
 // MEREU pe server, din baza de date (si la previzualizare, si din nou la plata) - servicii/schimbarePlan.js.
 // Dependintele (accesorii, verificarile de plan) vin prin constructor, de la containerul DI.
@@ -9,8 +12,9 @@ const { calculeazaSchimbarea } = require('./schimbarePlan');
 const D = require('./date');
 
 const lei = AbonamentViewModel.lei;
+const ROLURI = ['proprietar', 'chirias']; // rolurile care au abonament
 
-class AbonamentProprietar {
+class Abonament {
   constructor({ abonamentAccessor, planAccessor, verificariPlan, cache }) {
     this.abonamente = abonamentAccessor;
     this.planuri = planAccessor;
@@ -18,21 +22,31 @@ class AbonamentProprietar {
     this.cache = cache; // Singleton: aceeasi oferta de planuri pentru toate cererile (pana o schimba adminul)
   }
 
-  // Oferta de planuri pentru proprietari, din cache (se citeste din baza de date cel mult o data la 10 minute).
-  oferta() {
-    return this.cache.obtine('planuri:proprietar', () => this.planuri.getOferta('proprietar'));
+  // Oferta de planuri a unui rol, din cache (se citeste din baza de date cel mult o data la 10 minute;
+  // adminul goleste "planuri:" cand schimba un plan).
+  oferta(rol) {
+    return this.cache.obtine(`planuri:${rol}`, () => this.planuri.getOferta(rol));
+  }
+
+  // Cat a folosit din plan, dupa rol: { proprietati, anunturi } sau { contactari }.
+  async limite(u) {
+    if (u.rol === 'chirias') return { contactari: await this.verificariPlan.situatieContactari(u.id) };
+    const [proprietati, anunturi] = await Promise.all([
+      this.verificariPlan.situatieProprietati(u.id),
+      this.verificariPlan.situatieAnunturi(u.id),
+    ]);
+    return { proprietati, anunturi };
   }
 
   // Situatia completa: abonamentul curent, schimbarea programata, limitele folosite, planurile si istoricul.
-  async situatie(proprietarId) {
+  async situatie(u) {
     const azi = D.azi();
-    const [curente, programate, istoric, toatePlanurile, proprietati, anunturi] = await Promise.all([
-      this.abonamente.getCurente([proprietarId], azi),
-      this.abonamente.getProgramate(proprietarId, azi),
-      this.abonamente.getByUtilizator(proprietarId),
-      this.oferta(),
-      this.verificariPlan.situatieProprietati(proprietarId),
-      this.verificariPlan.situatieAnunturi(proprietarId),
+    const [curente, programate, istoric, toatePlanurile, limite] = await Promise.all([
+      this.abonamente.getCurente([u.id], azi),
+      this.abonamente.getProgramate(u.id, azi),
+      this.abonamente.getByUtilizator(u.id),
+      this.oferta(u.rol),
+      this.limite(u),
     ]);
     const curent = curente[0] ? AbonamentViewModel.dinEntitate(curente[0]) : null;
     return {
@@ -40,22 +54,22 @@ class AbonamentProprietar {
       programat: programate[0] ? AbonamentViewModel.dinEntitate(programate[0]) : null,
       // Planurile pe care le poate alege: doar cele active; planul lui apare chiar daca intre timp a fost dezactivat.
       planuri: toatePlanurile.filter((p) => p.activ || (curent && p.id === curent.plan_id)).map(PlanViewModel.dinEntitate),
-      limite: { proprietati, anunturi },
+      limite,
       istoric: istoric.map(AbonamentViewModel.dinEntitate),
     };
   }
 
   // Verifica planul si perioada alese si calculeaza schimbarea (nu schimba nimic).
   // Intoarce { eroare } sau { plan, curent, calcul, perioada, curentId, azi }.
-  async pregatesteSchimbarea(proprietarId, planIdBrut, perioadaBruta) {
+  async pregatesteSchimbarea(u, planIdBrut, perioadaBruta) {
     const planId = Number(planIdBrut);
     const perioada = String(perioadaBruta || '');
     const plan = Number.isInteger(planId) && planId > 0 ? await this.planuri.getById(planId) : null;
-    // Doar planuri active, pentru proprietari (un proprietar nu poate alege un plan de chirias, oricare ar fi id-ul).
-    if (!plan || !plan.activ || plan.rol.nume !== 'proprietar') return { eroare: 'Planul ales nu este disponibil.' };
+    // Doar planuri active, ale rolului lui (un proprietar nu poate alege un plan de chirias, oricare ar fi id-ul, si invers).
+    if (!ROLURI.includes(u.rol) || !plan || !plan.activ || plan.rol.nume !== u.rol) return { eroare: 'Planul ales nu este disponibil.' };
 
     const azi = D.azi();
-    const curente = await this.abonamente.getCurente([proprietarId], azi);
+    const curente = await this.abonamente.getCurente([u.id], azi);
     const curent = curente[0] ? AbonamentViewModel.dinEntitate(curente[0]) : null;
     const calcul = calculeazaSchimbarea({
       curent: curent && {
@@ -78,8 +92,8 @@ class AbonamentProprietar {
 
   // Executa schimbarea, cu plata SIMULATA (fara date de card). Totul se recalculeaza aici.
   // Intoarce { eroare } | { conflict: true } (abonamentul s-a schimbat intre timp) | { nou, plan, calcul, plata, mesaj }.
-  async executaSchimbarea(proprietarId, planIdBrut, perioadaBruta) {
-    const s = await this.pregatesteSchimbarea(proprietarId, planIdBrut, perioadaBruta);
+  async executaSchimbarea(u, planIdBrut, perioadaBruta) {
+    const s = await this.pregatesteSchimbarea(u, planIdBrut, perioadaBruta);
     if (s.eroare) return { eroare: s.eroare };
     const { plan, calcul, perioada } = s;
     const abonamentNou = {
@@ -98,7 +112,7 @@ class AbonamentProprietar {
     const plata = calcul.dePlata > 0 ? { suma: calcul.dePlata, metoda: 'card', referinta } : null;
 
     const nou = await this.abonamente.schimbaPlanul({
-      utilizatorId: proprietarId, curentId: s.curentId, tip: calcul.tip, azi: s.azi, abonamentNou, plata,
+      utilizatorId: u.id, curentId: s.curentId, tip: calcul.tip, azi: s.azi, abonamentNou, plata,
     });
     if (!nou) return { conflict: true };
 
@@ -110,9 +124,10 @@ class AbonamentProprietar {
   }
 
   // Renunta la schimbarea programata (inca neinceputa); platile ei se marcheaza rambursate. Intoarce cate s-au anulat.
-  anuleazaProgramate(proprietarId) {
-    return this.abonamente.anuleazaProgramate(proprietarId, D.azi());
+  anuleazaProgramate(u) {
+    return this.abonamente.anuleazaProgramate(u.id, D.azi());
   }
 }
 
-module.exports = AbonamentProprietar;
+module.exports = Abonament;
+module.exports.ROLURI = ROLURI;

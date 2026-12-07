@@ -23,8 +23,11 @@ import AnunturileMele from './pagini/proprietar/AnunturileMele.jsx';
 import FormularAnunt from './pagini/proprietar/FormularAnunt.jsx';
 import ProprietatileMele from './pagini/proprietar/ProprietatileMele.jsx';
 import FormularProprietate from './pagini/proprietar/FormularProprietate.jsx';
-import AbonamentulMeu from './pagini/proprietar/AbonamentulMeu.jsx';
-import ConfirmarePlan from './pagini/proprietar/ConfirmarePlan.jsx';
+import AbonamentulMeu from './pagini/abonament/AbonamentulMeu.jsx';
+import ConfirmarePlan from './pagini/abonament/ConfirmarePlan.jsx';
+import ZonaChirias from './pagini/chirias/ZonaChirias.jsx';
+import FavoriteleMele from './pagini/chirias/FavoriteleMele.jsx';
+import ContactarileMele from './pagini/chirias/ContactarileMele.jsx';
 
 const router = createBrowserRouter([
   {
@@ -68,6 +71,21 @@ const router = createBrowserRouter([
                 { path: 'proprietati/:id', Component: FormularProprietate },
                 { path: 'abonament', Component: AbonamentulMeu },
                 { path: 'abonament/schimba', Component: ConfirmarePlan }, // ?plan=3&perioada=lunar
+              ],
+            }],
+          },
+          {
+            // Zona chiriasului: doar pentru conturile de chirias. Abonamentul foloseste ACELEASI pagini ca la proprietar.
+            element: <RutaProtejata rol="chirias" />,
+            children: [{
+              path: 'chirias',
+              Component: ZonaChirias,
+              children: [
+                { index: true, element: <Navigate to="favorite" replace /> },
+                { path: 'favorite', Component: FavoriteleMele },
+                { path: 'contactari', Component: ContactarileMele },
+                { path: 'abonament', Component: AbonamentulMeu },
+                { path: 'abonament/schimba', Component: ConfirmarePlan },
               ],
             }],
           },

@@ -137,6 +137,8 @@ function CardContact({ anunt }) {
       {chirias && ramase !== undefined && ramase !== null && (
         <p className="nota">{ramase === 1 ? 'Îți mai rămâne 1 contactare' : `Îți mai rămân ${ramase} contactări`} luna aceasta (același anunț nu se numără de două ori).</p>
       )}
+      {/* limita lunii s-a terminat: drumul spre un plan cu mai multe contactari */}
+      {chirias && !telefon && ramase === 0 && <Link className="buton buton-auriu buton-lat" to="/chirias/abonament">Mărește limita de contactări</Link>}
 
       {poateActiona && (
         <button className={`buton buton-moale buton-lat favorit-buton${esteFavorit ? ' salvat' : ''}`} type="button" onClick={schimbaFavorit}

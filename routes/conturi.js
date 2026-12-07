@@ -2,7 +2,7 @@
 // (Paginile contului unui utilizator conectat sunt in routes/cont.js.)
 const express = require('express');
 const { actiune } = require('../infrastructura/container'); // DI: controllerele isi primesc serviciile
-const { rateLimit } = require('express-rate-limit');
+const { limitaCereri } = require('../middleware/limitaCereri'); // express-rate-limit, cu setarile comune
 const InregistrareController = require('../controllers/InregistrareController');
 const ParolaUitataController = require('../controllers/ParolaUitataController');
 const ContController = require('../controllers/ContController');
@@ -11,11 +11,9 @@ const router = express.Router();
 
 // Limite impotriva abuzului (conturi false in masa, emailuri trimise la nesfarsit catre cineva).
 // La depasire: pagina de eroare cu mesaj clar.
-const limita = (minute, maxim) => rateLimit({
+const limita = (minute, maxim) => limitaCereri({
   windowMs: minute * 60 * 1000,
   limit: maxim,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
   handler: (req, res) => res.status(429).render('eroare', {
     titlu: 'Prea multe cereri',
     mesaj_eroare: `Ai trimis prea multe cereri într-un timp scurt. Încearcă din nou peste ${minute} de minute.`,

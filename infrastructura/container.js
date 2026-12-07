@@ -23,7 +23,7 @@ const UtilizatorAccessor = require('../src/NivelAccesDate/UtilizatorAccessor');
 const VerificariPlan = require('../servicii/verificariPlan');
 const ProprietatiProprietar = require('../servicii/proprietatiProprietar');
 const AnunturiProprietar = require('../servicii/anunturiProprietar');
-const AbonamentProprietar = require('../servicii/abonamentProprietar');
+const Abonament = require('../servicii/abonament');
 const Chirias = require('../servicii/chirias');
 const Tokenuri = require('../servicii/tokenuri');
 const Autentificare = require('../servicii/autentificare');
@@ -78,7 +78,7 @@ function creeazaContainer() {
     verificariPlan: asClass(VerificariPlan).scoped(),
     proprietatiProprietar: asClass(ProprietatiProprietar).scoped(),
     anunturiProprietar: asClass(AnunturiProprietar).scoped(),
-    abonamentProprietar: asClass(AbonamentProprietar).scoped(),
+    abonament: asClass(Abonament).scoped(), // proprietar si chirias
     chirias: asClass(Chirias).scoped(),
     tokenuri: asClass(Tokenuri).scoped(),
     autentificare: asClass(Autentificare).scoped(),

@@ -2,7 +2,7 @@
 //  - programe (Postman, alte aplicatii): cheia API in antetul x-api-key, fara cookie-uri (laboratorul 7);
 //  - interfata React din browser: contul conectat (cookie de sesiune) + tokenul CSRF in antetul x-csrf-token.
 const express = require('express');
-const { rateLimit } = require('express-rate-limit');
+const { limitaCereri } = require('../middleware/limitaCereri'); // express-rate-limit, cu setarile comune
 const { cereCheie } = require('../middleware/cheieApi');
 const { asiguraToken, verificaTokenApi } = require('../middleware/csrf');
 const AnunturiApiController = require('../controllers/api/AnunturiApiController');
@@ -24,7 +24,7 @@ const router = express.Router();
 const FACTOR_LIMITE = process.env.NODE_ENV === 'test' ? 100 : 1;
 
 // Cel mult 300 de cereri in 15 minute de pe acelasi calculator (protectie impotriva abuzului).
-router.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 300 * FACTOR_LIMITE, standardHeaders: 'draft-8', legacyHeaders: false,
+router.use(limitaCereri({ windowMs: 15 * 60 * 1000, limit: 300 * FACTOR_LIMITE,
   message: { eroare: 'Prea multe cereri. Încearcă din nou peste câteva minute.' } }));
 
 // Citeste Body-ul JSON (cel mult 100 KB).
@@ -37,8 +37,8 @@ router.use(verificaTokenApi);
 router.get('/auth/csrf', (req, res) => res.json({ csrfToken: asiguraToken(req) }));
 
 // Limite de cereri pe calculator (IP), cu raspuns JSON. Aceleasi valori ca la paginile echivalente.
-const limita = (minute, maxim, extra = {}) => rateLimit({
-  windowMs: minute * 60 * 1000, limit: maxim * FACTOR_LIMITE, standardHeaders: 'draft-8', legacyHeaders: false, ...extra,
+const limita = (minute, maxim, extra = {}) => limitaCereri({
+  windowMs: minute * 60 * 1000, limit: maxim * FACTOR_LIMITE, ...extra,
   message: { eroare: `Prea multe cereri într-un timp scurt. Încearcă din nou peste ${minute} de minute.` },
 });
 // Login: cel mult 10 incercari GRESITE in 15 minute (impotriva ghicirii parolei).
@@ -76,6 +76,7 @@ router.post('/cont/email/confirmare', limitaResetare, actiune(ContApiController,
 // Chiriasul conectat: contactarea proprietarului (cu limita din plan) si favoritele.
 const doarChirias = [cereAutentificareApi, cereRolApi('chirias')];
 router.get('/contactari', doarChirias, actiune(ChiriasApiController, 'situatie'));
+router.get('/contactari/luna', doarChirias, actiune(ChiriasApiController, 'contactariLuna')); // "Contactarile mele"
 router.post('/anunturi/:id/contact', doarChirias, actiune(ChiriasApiController, 'contact'));
 router.get('/favorite', doarChirias, actiune(ChiriasApiController, 'listaFavorite'));
 router.post('/favorite/:id', doarChirias, actiune(ChiriasApiController, 'adaugaFavorit'));
@@ -102,8 +103,15 @@ router.delete('/proprietar/anunturi/:id', doarProprietar, actiune(AnunturiPropri
 router.post('/proprietar/anunturi/:id/imagini', doarProprietar, incarcaImagini, actiune(AnunturiProprietarApiController, 'adaugaImagini'));
 router.delete('/proprietar/anunturi/:id/imagini/:idImagine', doarProprietar, actiune(AnunturiProprietarApiController, 'stergeImagine'));
 
-// Abonamentul proprietarului: situatia, previzualizarea pretului, schimbarea (plata simulata), renuntarea la cea programata.
+// "Abonamentul meu": situatia, previzualizarea pretului, schimbarea (plata simulata), renuntarea la cea programata.
+// Aceleasi reguli pentru proprietar si chirias (fiecare vede si alege doar planurile rolului lui - verificat in serviciu).
 const limitaPlati = limita(15, 20); // cineva care apasa "Plateste" la nesfarsit (sau un script)
+const cuAbonament = [cereAutentificareApi, cereRolApi('proprietar', 'chirias')];
+router.get('/abonament', cuAbonament, actiune(AbonamentApiController, 'situatie'));
+router.get('/abonament/previzualizare', cuAbonament, actiune(AbonamentApiController, 'previzualizare'));
+router.post('/abonament/schimba', cuAbonament, limitaPlati, actiune(AbonamentApiController, 'schimba'));
+router.delete('/abonament/programat', cuAbonament, actiune(AbonamentApiController, 'anuleazaProgramat'));
+// Adresele vechi, doar pentru proprietar (raman pentru clientii existenti: Postman, testele de integrare).
 router.get('/proprietar/abonament', doarProprietar, actiune(AbonamentApiController, 'situatie'));
 router.get('/proprietar/abonament/previzualizare', doarProprietar, actiune(AbonamentApiController, 'previzualizare'));
 router.post('/proprietar/abonament/schimba', doarProprietar, limitaPlati, actiune(AbonamentApiController, 'schimba'));

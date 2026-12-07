@@ -21,6 +21,16 @@ module.exports = function ChiriasApiController({ chirias }) {
     res.json(catreSituatie(await chirias.situatieContactari(idUtilizator(res))));
   }
 
+  // GET /api/contactari/luna - "Contactarile mele": situatia din plan + anunturile contactate luna aceasta.
+  // Telefonul apare doar pentru anunturile inca publice (vezi servicii/chirias.js).
+  async function contactariLuna(req, res) {
+    const { situatie: s, lista } = await chirias.contactariLuna(idUtilizator(res));
+    res.json({
+      ...catreSituatie(s),
+      lista: lista.map((c) => ({ ...c, contactat_la: c.contactat_la.toISOString(), anunt: { ...c.anunt, pret: Number(c.anunt.pret) } })),
+    });
+  }
+
   // POST /api/anunturi/:id/contact - dezvaluie telefonul proprietarului.
   // Prima cerere a lunii pentru un anunt consuma o contactare din plan; acelasi anunt, din nou luna asta, nu mai consuma.
   async function contact(req, res) {
@@ -67,5 +77,5 @@ module.exports = function ChiriasApiController({ chirias }) {
     res.status(204).end();
   }
 
-  return { situatie, contact, listaFavorite, adaugaFavorit, stergeFavorit };
+  return { situatie, contactariLuna, contact, listaFavorite, adaugaFavorit, stergeFavorit };
 };

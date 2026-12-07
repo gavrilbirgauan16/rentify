@@ -1,4 +1,4 @@
-// Confirmarea schimbarii planului: /proprietar/abonament/schimba?plan=3&perioada=lunar.
+// Confirmarea schimbarii planului (proprietar si chirias): /<rol>/abonament/schimba?plan=3&perioada=lunar.
 // Pretul, creditul si datele le calculeaza SERVERUL (GET .../previzualizare); pagina doar le arata.
 // La plata trimitem DOAR planul si perioada - serverul recalculeaza totul (orice pret trimis de browser e ignorat).
 // Plata e SIMULATA (proiect de facultate): nu se cer si nu se salveaza date de card.
@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { api } from '../../api/client.js';
 import { useApi } from '../../api/useApi.js';
+import { useSesiune } from '../../sesiune/sesiune.js';
 import { dataAfisata, lei } from '../../utile/formatare.js';
 
 const TITLURI = { nou: 'Alegi un plan', upgrade: 'Treci la un plan mai mare', downgrade: 'Treci la un plan mai mic' };
@@ -13,10 +14,12 @@ const TITLURI = { nou: 'Alegi un plan', upgrade: 'Treci la un plan mai mare', do
 export default function ConfirmarePlan() {
   const [cautare] = useSearchParams();
   const navigheaza = useNavigate();
+  const { utilizator } = useSesiune();
+  const baza = `/${utilizator.rol}/abonament`;
   const plan = cautare.get('plan') ?? '';
   const perioada = cautare.get('perioada') ?? '';
-  const calcul = useApi(`/proprietar/abonament/previzualizare?${new URLSearchParams({ plan, perioada })}`);
-  const situatie = useApi('/proprietar/abonament'); // pentru "De pe planul X" si data de final a planului actual
+  const calcul = useApi(`/abonament/previzualizare?${new URLSearchParams({ plan, perioada })}`);
+  const situatie = useApi('/abonament'); // pentru "De pe planul X" si data de final a planului actual
   const [ocupat, setOcupat] = useState(false);
   const [eroare, setEroare] = useState(null);
 
@@ -24,15 +27,15 @@ export default function ConfirmarePlan() {
     setOcupat(true); // butonul se blocheaza: un dublu-clic nu plateste de doua ori (si serverul verifica asta)
     setEroare(null);
     try {
-      const { date } = await api.post('/proprietar/abonament/schimba', { plan: Number(plan), perioada });
-      navigheaza('/proprietar/abonament', { state: { mesaj: date.mesaj } });
+      const { date } = await api.post('/abonament/schimba', { plan: Number(plan), perioada });
+      navigheaza(baza, { state: { mesaj: date.mesaj } });
     } catch (e) {
       setEroare(e);
       setOcupat(false);
     }
   }
 
-  const inapoi = <Link className="buton buton-moale" to="/proprietar/abonament">← Înapoi la abonament</Link>;
+  const inapoi = <Link className="buton buton-moale" to={baza}>← Înapoi la abonament</Link>;
   if (calcul.eroare) {
     // 400: plan inexistent / inactiv / perioada gresita (ex. cineva a schimbat adresa de mana)
     return <div className="confirmare-plan"><div className="alerta alerta-eroare" role="alert">{calcul.eroare.message}</div>{inapoi}</div>;
@@ -45,7 +48,7 @@ export default function ConfirmarePlan() {
 
   return (
     <article className="confirmare-plan card-abonament">
-      <nav className="fir-ariadna" aria-label="Unde ești"><Link to="/proprietar/abonament">Abonamentul meu</Link> <span aria-hidden="true">›</span> Confirmă</nav>
+      <nav className="fir-ariadna" aria-label="Unde ești"><Link to={baza}>Abonamentul meu</Link> <span aria-hidden="true">›</span> Confirmă</nav>
       <h2>{TITLURI[c.tip] ?? 'Confirmă planul'}</h2>
       <p className="nota">
         {curent ? <>De pe <strong>{curent.plan}</strong> ({curent.perioada}) pe </> : 'Planul '}
@@ -87,7 +90,7 @@ export default function ConfirmarePlan() {
         <button className="buton buton-principal" type="button" disabled={ocupat} onClick={plateste}>
           {ocupat ? 'Se procesează…' : c.de_plata > 0 ? `Plătește ${lei(c.de_plata)}` : 'Confirmă'}
         </button>
-        <Link className="buton buton-moale" to="/proprietar/abonament">Renunță</Link>
+        <Link className="buton buton-moale" to={baza}>Renunță</Link>
       </div>
       {c.de_plata > 0 && (
         <p className="nota">

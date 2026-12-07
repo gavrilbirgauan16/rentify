@@ -4,6 +4,7 @@ const express = require('express');
 const session = require('express-session');
 const PgSesiuni = require('connect-pg-simple')(session);
 const helmet = require('helmet');
+const { retineAdresaClientului } = require('./middleware/limitaCereri');
 const path = require('path');
 const context = require('./src/Repository_CodeFirst/context');
 const { scopPeCerere } = require('./infrastructura/container'); // Dependency Injection (laboratorul 10)
@@ -23,6 +24,8 @@ const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 if (config.esteProductie) app.set('trust proxy', 1); // pe server, in spatele unui proxy HTTPS
+// Adresa clientului, retinuta cat conexiunea e sigur deschisa (pentru limitarea cererilor; vezi middleware/limitaCereri.js).
+app.use(retineAdresaClientului);
 
 // Headere de securitate pentru browser (anti-clickjacking, Content-Security-Policy etc.)
 app.use(helmet({

@@ -29,6 +29,27 @@ class ContactareAccessor {
     return Boolean(gasit);
   }
 
+  // Contactarile chiriasului de la o zi incoace (luna curenta), cele mai noi primele, cu anuntul si proprietarul.
+  // Telefonul se aduce aici, dar serviciul il arata doar daca anuntul e inca public.
+  async getDeLa(chiriasId, deLa) {
+    return this.context.contactare.findMany({
+      where: { chirias_id: chiriasId, creat_la: { gte: inceputZiRomania(deLa) } },
+      orderBy: [{ creat_la: 'desc' }, { id: 'desc' }],
+      select: {
+        id: true,
+        creat_la: true,
+        anunt: {
+          select: {
+            id: true, titlu: true, pret: true, moneda: true, tip: true, stare: true, sters_la: true,
+            proprietate: {
+              select: { oras: true, zona: true, stare: true, utilizator: { select: { prenume: true, telefon: true } } },
+            },
+          },
+        },
+      },
+    });
+  }
+
   async adauga(chiriasId, anuntId) {
     return this.context.contactare.create({ data: { chirias_id: chiriasId, anunt_id: anuntId } });
   }
