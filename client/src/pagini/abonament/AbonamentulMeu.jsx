@@ -1,10 +1,12 @@
-// "Abonamentul meu" (GET /api/proprietar/abonament): planul curent, cat a folosit din limite, planurile pentru
-// proprietari si istoricul. Butoanele "Alege" duc la pagina de confirmare, unde SERVERUL calculeaza pretul.
+// "Abonamentul meu" (GET /api/abonament), COMUN pentru proprietar si chirias: planul curent, cat a folosit din limite,
+// planurile rolului lui si istoricul. Butoanele "Alege" duc la pagina de confirmare a zonei lui
+// (/proprietar/abonament/schimba sau /chirias/abonament/schimba), unde SERVERUL calculeaza pretul.
 // Schimbarea programata (ex. un plan mai mic, de la finalul perioadei) se poate anula de aici.
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { api } from '../../api/client.js';
 import { useApi } from '../../api/useApi.js';
+import { useSesiune } from '../../sesiune/sesiune.js';
 import Fereastra from '../../componente/Fereastra.jsx';
 import { dataAfisata, lei, STARI_ABONAMENT } from '../../utile/formatare.js';
 
@@ -41,12 +43,12 @@ function Limita({ eticheta, l }) {
 
 // Cardul unui plan. La planul curent se poate trece doar pe cealalta perioada (lunar <-> anual);
 // planul gratuit are o singura perioada (anual, fara plata).
-function CardPlan({ p, curent }) {
+function CardPlan({ p, curent, baza }) {
   const alMeu = curent?.plan_id === p.id;
   let perioade = p.gratuit ? ['anual'] : ['lunar', 'anual'];
   if (alMeu) perioade = perioade.filter((x) => x !== curent.perioada);
   const economie = p.pret_lunar * 12 - p.pret_anual;
-  const adresa = (perioada) => `/proprietar/abonament/schimba?plan=${p.id}&perioada=${perioada}`;
+  const adresa = (perioada) => `${baza}/schimba?plan=${p.id}&perioada=${perioada}`;
 
   return (
     <li className={`card-plan${p.recomandat ? ' recomandat' : ''}${alMeu ? ' al-meu' : ''}`}>
@@ -89,9 +91,18 @@ function CardPlan({ p, curent }) {
   );
 }
 
+// Ce limite are fiecare rol (cheile vin de la server, in "limite").
+const ETICHETE_LIMITE = {
+  proprietati: 'Proprietăți active',
+  anunturi: 'Anunțuri active și în așteptare',
+  contactari: 'Proprietari contactați luna aceasta',
+};
+
 export default function AbonamentulMeu() {
   const { state } = useLocation();
-  const { date, eroare, incarcare, reincarca } = useApi('/proprietar/abonament');
+  const { utilizator } = useSesiune();
+  const baza = `/${utilizator.rol}/abonament`; // zona rolului: /proprietar/abonament sau /chirias/abonament
+  const { date, eroare, incarcare, reincarca } = useApi('/abonament');
   const [mesaj, setMesaj] = useState(state?.mesaj ? { tip: 'succes', text: state.mesaj } : null);
   const [renunta, setRenunta] = useState(false);
   const [ocupat, setOcupat] = useState(false);
@@ -101,7 +112,7 @@ export default function AbonamentulMeu() {
     setOcupat(true);
     setMesaj(null);
     try {
-      await api.delete('/proprietar/abonament/programat');
+      await api.delete('/abonament/programat');
       setMesaj({ tip: 'succes', text: 'Ai renunțat la schimbarea programată. Plățile ei au fost rambursate; păstrezi planul actual.' });
       reincarca();
     } catch (e) {
@@ -153,14 +164,13 @@ export default function AbonamentulMeu() {
         </article>
         <article className="card-abonament">
           <p className="supratitlu">Ce ai folosit din plan</p>
-          <Limita eticheta="Proprietăți active" l={limite.proprietati} />
-          <Limita eticheta="Anunțuri active și în așteptare" l={limite.anunturi} />
+          {Object.entries(limite).map(([cheie, l]) => <Limita key={cheie} eticheta={ETICHETE_LIMITE[cheie] ?? cheie} l={l} />)}
         </article>
       </div>
 
-      <h2 className="titlu-abonament">Planuri pentru proprietari</h2>
+      <h2 className="titlu-abonament">Planuri pentru {utilizator.rol === 'chirias' ? 'chiriași' : 'proprietari'}</h2>
       <ul className="grila-planuri">
-        {planuri.map((p) => <CardPlan key={p.id} p={p} curent={curent} />)}
+        {planuri.map((p) => <CardPlan key={p.id} p={p} curent={curent} baza={baza} />)}
       </ul>
 
       {istoric.length > 0 && (
