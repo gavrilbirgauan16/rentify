@@ -1,10 +1,108 @@
-/* Culorile Rentify, peste Bootstrap. Restul aspectului vine din Bootstrap. */
-:root {
-  --rentify: #1f4e5f;
-  --rentify-inchis: #173b48;
+/* Panoul adminului (EJS + Bootstrap) cu ACELASI aspect ca interfata React (client/src/stiluri/tema.css):
+   bleumarin + auriu, fonturile Inter (text) si Playfair Display (titluri), colturi rotunjite, umbre fine.
+   Bootstrap 5.3 e construit pe variabile CSS (--bs-...): le dam valorile noastre aici, o singura data,
+   si toate butoanele, cardurile, tabelele si formularele se schimba fara sa atingem paginile. */
+
+/* Fonturile, din proiect (nu de pe internet). Licenta OFL: vezi public/fonturi/LICENTA-*.txt.
+   "latin" = literele obisnuite; "latin-ext" = diacriticele (ă, ș, ț...). Browserul descarca doar ce foloseste. */
+@font-face {
+  font-family: 'Inter Variable'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(/fonturi/inter-latin.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter Variable'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(/fonturi/inter-latin-ext.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Playfair Display Variable'; font-style: normal; font-display: swap; font-weight: 400 900;
+  src: url(/fonturi/playfair-latin.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Playfair Display Variable'; font-style: normal; font-display: swap; font-weight: 400 900;
+  src: url(/fonturi/playfair-latin-ext.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-.bara-rentify { background-color: var(--rentify); }
+:root {
+  /* Aceleasi valori ca in interfata React */
+  --rentify: #1c2b52;          /* bleumarin (culoarea principala) */
+  --rentify-inchis: #121d3b;
+  --rentify-fin: #e4e9f4;
+  --auriu: #c9973f;
+  --auriu-deschis: #f6ead2;
+  --auriu-text: #7a5414;
+  --umbra: 0 1px 2px rgb(18 25 51 / 6%), 0 8px 24px rgb(18 25 51 / 8%);
+  --font-titlu: 'Playfair Display Variable', Georgia, serif;
+
+  /* ...date lui Bootstrap */
+  --bs-body-font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --bs-body-color: #121933;
+  --bs-body-color-rgb: 18, 25, 51;
+  --bs-body-bg: #f3f5f9;
+  --bs-tertiary-bg: #f3f5f9;
+  --bs-tertiary-bg-rgb: 243, 245, 249;
+  --bs-secondary-color: #475069;
+  --bs-border-color: #dce2ec;
+  --bs-primary: #1c2b52;
+  --bs-primary-rgb: 28, 43, 82;
+  --bs-primary-text-emphasis: #1c2b52;
+  --bs-primary-bg-subtle: #e4e9f4;
+  --bs-link-color: #1c2b52;
+  --bs-link-color-rgb: 28, 43, 82;
+  --bs-link-hover-color: #121d3b;
+  --bs-link-hover-color-rgb: 18, 29, 59;
+  --bs-border-radius: 12px;
+  --bs-border-radius-sm: 8px;
+  --bs-border-radius-lg: 18px;
+  --bs-border-radius-xl: 22px;
+  --bs-focus-ring-color: rgb(201 151 63 / 35%);   /* conturul de focus: auriu, ca in React */
+}
+
+/* Titlurile cu Playfair Display, ca in interfata React */
+h1, h2, h3, h4, .h1, .h2, .h3, .h4, .navbar-brand { font-family: var(--font-titlu); font-weight: 700; letter-spacing: -.01em; }
+body { -webkit-font-smoothing: antialiased; }
+
+/* Antetul: bleumarin, logo "Rent" + "ify" auriu, linia aurie sub sectiunea curenta */
+.bara-rentify { background-color: var(--rentify); box-shadow: 0 4px 18px rgb(18 25 51 / 18%); }
+.bara-rentify .navbar-brand { font-size: 1.45rem; }
+.bara-rentify .logo-ify { color: var(--auriu); }
+.bara-rentify .eticheta-admin {
+  font-family: var(--bs-body-font-family); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--auriu); border: 1px solid rgb(201 151 63 / 60%); border-radius: 999px; padding: .15em .6em; vertical-align: middle;
+}
+.bara-rentify .nav-link { position: relative; font-weight: 600; }
+.bara-rentify .nav-link.active::after, .bara-rentify .nav-link[aria-current='page']::after {
+  content: ''; position: absolute; left: var(--bs-nav-link-padding-x); right: var(--bs-nav-link-padding-x); bottom: .15rem;
+  height: 2px; border-radius: 2px; background: var(--auriu);
+}
+
+/* Cardurile: colturi mai rotunde, bordura fina, umbra moale (ca in React) */
+.card { --bs-card-border-color: var(--bs-border-color); --bs-card-border-radius: var(--bs-border-radius-lg); --bs-card-inner-border-radius: calc(var(--bs-border-radius-lg) - 1px); }
+.card.shadow-sm { box-shadow: var(--umbra) !important; }
+
+/* Butoane: mai plinute, cu text mai apasat */
+.btn { --bs-btn-font-weight: 600; --bs-btn-border-radius: var(--bs-border-radius); }
+.btn-sm { --bs-btn-border-radius: var(--bs-border-radius-sm); }
+
+/* Insignele: pastile, ca in React */
+.badge { --bs-badge-border-radius: 999px; --bs-badge-font-weight: 650; padding: .38em .75em; }
+
+/* Tabelele: capul pe fundal deschis, randurile aerisite */
+.table { --bs-table-bg: transparent; }
+.table > thead.table-light > tr > th, .table-light { --bs-table-bg: #eaeef5; --bs-table-color: #475069; }
+.table > thead th { font-weight: 600; font-size: .85rem; text-transform: none; }
+
+/* Campurile de formular: colturi rotunde, focus auriu */
+.form-control, .form-select { --bs-border-radius: var(--bs-border-radius); border-color: var(--bs-border-color); }
+.form-control:focus, .form-select:focus { border-color: var(--auriu); box-shadow: 0 0 0 .25rem rgb(201 151 63 / 25%); }
+
+/* Mesajele (flash): colturi rotunde, culorile mai blande din React */
+.alert { --bs-alert-border-radius: 14px; }
+.alert-success { --bs-alert-bg: #ecf8f0; --bs-alert-border-color: #bfe5cc; --bs-alert-color: #14532d; }
+.alert-danger { --bs-alert-bg: #fdf0ee; --bs-alert-border-color: #f2c4bf; --bs-alert-color: #7f1d1d; }
 
 .btn-primary {
   --bs-btn-bg: var(--rentify);
@@ -30,14 +128,14 @@ a { color: var(--rentify); }
 
 /* Comutatoarele (ex. "Anunț promovat") in culoarea Rentify */
 .form-check-input:checked { background-color: var(--rentify); border-color: var(--rentify); }
-.form-check-input:focus { border-color: var(--rentify); box-shadow: 0 0 0 .25rem rgba(31, 78, 95, .25); }
+.form-check-input:focus { border-color: var(--rentify); box-shadow: 0 0 0 .25rem rgb(28 43 82 / .25); }
 
 /* ===== Anunturi: imagini ===== */
 /* Butonul invizibil din jurul imaginii/titlului care deschide fereastra */
 .btn-deschide { background: none; border: 0; padding: 0; width: 100%; color: inherit; cursor: pointer; display: block; }
 .btn-deschide:hover .titlu-anunt { text-decoration: underline; color: var(--rentify); }
 .btn-deschide:hover img { filter: brightness(.9); }
-.btn-deschide:focus-visible { outline: 3px solid rgba(31, 78, 95, .4); outline-offset: 2px; border-radius: .375rem; }
+.btn-deschide:focus-visible { outline: 3px solid rgb(28 43 82 / .4); outline-offset: 2px; border-radius: .375rem; }
 
 /* Miniatura din tabel */
 .miniatura { width: 72px; height: 54px; object-fit: cover; flex-shrink: 0; }
@@ -76,7 +174,7 @@ a { color: var(--rentify); }
 /* ===== Planuri de abonament (cardurile de preturi) ===== */
 .card-plan { position: relative; border-radius: 1rem; transition: transform .15s ease, box-shadow .15s ease; }
 .card-plan:hover { transform: translateY(-3px); box-shadow: 0 .75rem 1.5rem rgba(0, 0, 0, .08); }
-.card-plan-recomandat { border: 2px solid var(--rentify); box-shadow: 0 .5rem 1.25rem rgba(31, 78, 95, .15); }
+.card-plan-recomandat { border: 2px solid var(--rentify); box-shadow: 0 .5rem 1.25rem rgb(28 43 82 / .15); }
 .card-plan-inactiv { opacity: .6; }
 .eticheta-recomandat {
   position: absolute; top: -.8rem; left: 50%; transform: translateX(-50%);
