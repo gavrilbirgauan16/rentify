@@ -3,7 +3,7 @@
 //   /inregistrare -> spatele: "Creeaza cont"    (POST /api/auth/inregistrare, apoi confirmarea din email)
 // Partea vizibila vine din ADRESA, deci "Inapoi" din browser intoarce cardul, iar linkurile duc direct la o parte.
 import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { api, ADRESA_SERVER } from '../api/client.js';
 import { useSesiune } from '../sesiune/sesiune.js';
 import { Camp, CampParola } from '../componente/Camp.jsx';
@@ -22,6 +22,11 @@ function paginaDeStart(u) {
 function mergiPeServer(cale) {
   window.location.assign(`${ADRESA_SERVER}${cale}`);
 }
+
+// Unde voia sa ajunga inainte de conectare: din React (state.de) sau de la server (?de=/admin/...).
+// Doar adrese din aplicatie ("/..." dar nu "//..."), ca nimeni sa nu poata trimite utilizatorul pe alt site.
+const adresaSigura = (a) => (typeof a === 'string' && a.startsWith('/') && !a.startsWith('//') ? a : null);
+const eDeAdmin = (a) => a === '/admin' || a?.startsWith('/admin/');
 
 // Retrimiterea linkului de confirmare (raspunsul e acelasi oricare ar fi emailul: nu dezvaluim cine are cont).
 function RetrimiteConfirmarea({ email }) {
@@ -58,8 +63,8 @@ function FormularIntrare({ ascuns, laSchimbare, destinatie, mesaj }) {
     try {
       const u = await conecteaza(email.trim(), parola);
       if (u.schimba_parola) navigate('/cont', { replace: true }); // parola temporara: intai alege una noua (oricare ar fi rolul)
-      else if (u.rol === 'admin') mergiPeServer('/admin'); // panoul adminului ramane (deocamdata) pe server
-      else navigate(destinatie || paginaDeStart(u), { replace: true });
+      else if (u.rol === 'admin') mergiPeServer(eDeAdmin(destinatie) ? destinatie : '/admin'); // panoul adminului e pe server (EJS)
+      else navigate(destinatie && !eDeAdmin(destinatie) ? destinatie : paginaDeStart(u), { replace: true });
     } catch (err) {
       setEroare(err);
       setSeTrimite(false);
@@ -237,6 +242,8 @@ function FormularCreare({ ascuns, laSchimbare }) {
 export default function PaginaCont() {
   const { utilizator } = useSesiune();
   const { pathname, state } = useLocation();
+  const [cautare] = useSearchParams();
+  const destinatie = adresaSigura(state?.de) ?? adresaSigura(cautare.get('de'));
   const navigate = useNavigate();
   const intors = pathname === '/inregistrare';
   const card = useRef(null);
@@ -267,13 +274,13 @@ export default function PaginaCont() {
   // Deja conectat: nu mai are ce cauta aici.
   if (utilizator) {
     if (utilizator.rol === 'admin') {
-      return <section className="pagina-mesaj"><h1>Ești conectat ca administrator</h1><a className="buton buton-principal" href={`${ADRESA_SERVER}/admin`}>Mergi la panoul de administrare</a></section>;
+      return <section className="pagina-mesaj"><h1>Ești conectat ca administrator</h1><a className="buton buton-principal" href={`${ADRESA_SERVER}${eDeAdmin(destinatie) ? destinatie : '/admin'}`}>Mergi la panoul de administrare</a></section>;
     }
-    return <Navigate to={state?.de || paginaDeStart(utilizator)} replace />;
+    return <Navigate to={destinatie && !eDeAdmin(destinatie) ? destinatie : paginaDeStart(utilizator)} replace />;
   }
 
   // la intoarcerea cardului pastram doar unde voia sa ajunga (nu si mesajul verde, care era pentru intrare)
-  const schimba = () => navigate(intors ? '/intrare' : '/inregistrare', { state: state?.de ? { de: state.de } : null });
+  const schimba = () => navigate(intors ? '/intrare' : '/inregistrare', { state: destinatie ? { de: destinatie } : null });
 
   return (
     <div className="pagina-cont">
@@ -288,7 +295,7 @@ export default function PaginaCont() {
       </section>
       <div className="card-cont" ref={card}>
         <div className={`interior${intors ? ' intors' : ''}${seIntoarce ? ' se-intoarce' : ''}`}>
-          <FormularIntrare ascuns={intors} laSchimbare={schimba} destinatie={state?.de} mesaj={state?.mesaj} />
+          <FormularIntrare ascuns={intors} laSchimbare={schimba} destinatie={destinatie} mesaj={state?.mesaj} />
           <FormularCreare ascuns={!intors} laSchimbare={schimba} />
         </div>
       </div>
