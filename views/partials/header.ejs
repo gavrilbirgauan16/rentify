@@ -11,14 +11,16 @@
 <body class="bg-body-tertiary">
   <nav class="navbar navbar-expand-xl navbar-dark bara-rentify">
     <div class="container-fluid px-3 px-md-4 px-xl-5">
-      <a class="navbar-brand fw-semibold" href="/">Rentify<% if (utilizator && utilizator.rol === 'admin') { %> <span class="fw-normal opacity-75">Admin</span><% } %></a>
+      <%# Logo-ul ca in interfata React: "Rent" + "ify" auriu; adminul are si eticheta ADMIN si ajunge la panou. %>
+      <% const eAdmin = utilizator && utilizator.rol === 'admin'; %>
+      <a class="navbar-brand" href="<%= eAdmin ? '/admin' : '/' %>">Rent<span class="logo-ify">ify</span><% if (eAdmin) { %> <span class="eticheta-admin">Admin</span><% } %></a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#meniu"
               aria-controls="meniu" aria-expanded="false" aria-label="Deschide meniul">
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="meniu">
         <%
-          // Meniul depinde de rol. Sectiunile fara adresa (href: null) nu sunt gata inca.
+          // Meniul adminului (celelalte roluri folosesc interfata React; aici ajung doar pe paginile de eroare).
           const meniuri = {
             admin: [
               { cheie: 'panou', text: 'Panou', href: '/admin' },
@@ -29,15 +31,6 @@
               { cheie: 'abonamente', text: 'Abonamente', href: '/admin/abonamente' },
               { cheie: 'planuri', text: 'Planuri', href: '/admin/planuri' },
               { cheie: 'jurnal', text: 'Jurnal', href: '/admin/jurnal' },
-            ],
-            proprietar: [
-              { cheie: 'proprietati', text: 'Proprietățile mele', href: '/proprietar/proprietati' },
-              { cheie: 'anunturi', text: 'Anunțurile mele', href: '/proprietar/anunturi' },
-              { cheie: 'abonament', text: 'Abonament', href: '/proprietar/abonament' },
-            ],
-            chirias: [
-              { cheie: 'cauta', text: 'Caută locuință', href: null },
-              { cheie: 'favorite', text: 'Favorite', href: null },
             ],
           };
           const meniu = utilizator ? meniuri[utilizator.rol] || [] : [];
@@ -82,9 +75,7 @@
               <button type="submit" class="btn btn-sm btn-outline-light my-2 my-xl-0">Ieșire</button>
             </form>
           <% } else { %>
-            <% if (curenta !== 'autentificare') { %>
-            <a class="btn btn-sm btn-link link-light link-opacity-75 link-opacity-100-hover px-0 me-3 text-nowrap" href="/autentificare">Autentificare</a>
-            <% } %>
+            <a class="btn btn-sm btn-link link-light link-opacity-75 link-opacity-100-hover px-0 me-3 text-nowrap" href="/intrare">Intră în cont</a>
             <% if (curenta !== 'inregistrare') { %>
             <a class="btn btn-sm btn-outline-light my-2 my-xl-0" href="/inregistrare">Cont nou</a>
             <% } %>

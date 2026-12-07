@@ -16,6 +16,9 @@ uploads/
 *.docx
 *_backup.sql
 
+# Jurnalul serverului pornit in fundal (npm run server:porneste) - contine date reale (ex. adresele din emailuri)
+logs/
+
 # Fisiere temporare
 *.log
 ~$*
