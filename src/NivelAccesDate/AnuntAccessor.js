@@ -87,11 +87,20 @@ class AnuntAccessor {
 
   // Creste numarul de vizualizari cand cineva deschide anuntul (doar la anunturile publice).
   // updateMany + conditia in WHERE: un id gresit sau un anunt care nu e public nu da eroare, doar nu numara.
+  // Intoarce noul numar de vizualizari, sau null daca anuntul nu (mai) e public. Numarul se citeste PROASPAT, chiar
+  // din aceasta comanda (UPDATE ... RETURNING): continutul anuntului poate veni din cache, vizualizarile nu.
   async inregistreazaVizualizare(id) {
-    return this.context.anunt.updateMany({
-      where: { id, ...PUBLIC },
-      data: { vizualizari: { increment: 1 } },
-    });
+    try {
+      const r = await this.context.anunt.update({
+        where: { id, ...PUBLIC },
+        data: { vizualizari: { increment: 1 } },
+        select: { vizualizari: true },
+      });
+      return r.vizualizari;
+    } catch (eroare) {
+      if (eroare.code === 'P2025') return null; // P2025 = niciun rand nu indeplineste conditia (nu e public)
+      throw eroare;
+    }
   }
 
   // ===== Cautarea publica (chirias / vizitator): DOAR anunturile active, pe proprietati care nu sunt inactive =====
