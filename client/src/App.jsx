@@ -12,6 +12,11 @@ import NuExista from './pagini/NuExista.jsx';
 import PaginaCont from './pagini/PaginaCont.jsx';
 import Cautare from './pagini/Cautare.jsx';
 import PaginaAnunt from './pagini/PaginaAnunt.jsx';
+import ParolaUitata from './pagini/cont/ParolaUitata.jsx';
+import ResetareParola from './pagini/cont/ResetareParola.jsx';
+import ConfirmareCont from './pagini/cont/ConfirmareCont.jsx';
+import ConfirmareEmail from './pagini/cont/ConfirmareEmail.jsx';
+import ContulMeu from './pagini/cont/ContulMeu.jsx';
 import RutaProtejata from './componente/RutaProtejata.jsx';
 import ZonaProprietar from './pagini/proprietar/ZonaProprietar.jsx';
 import AnunturileMele from './pagini/proprietar/AnunturileMele.jsx';
@@ -36,6 +41,16 @@ const router = createBrowserRouter([
             // Ambele adrese folosesc ACEEASI pagina (nu se reface la schimbare), deci cardul se poate intoarce animat.
             Component: PaginaCont,
             children: [{ path: 'intrare' }, { path: 'inregistrare' }],
+          },
+          // Paginile deschise din linkurile primite pe email (adresele sunt cele din servicii/emailuri.js)
+          { path: 'parola-uitata', Component: ParolaUitata },
+          { path: 'resetare/:token', Component: ResetareParola },
+          { path: 'confirmare/:token', Component: ConfirmareCont },
+          { path: 'cont/email/confirmare/:token', Component: ConfirmareEmail }, // merge si fara sa fii conectat
+          {
+            // "Contul meu": orice cont conectat (chirias, proprietar, admin)
+            element: <RutaProtejata />,
+            children: [{ path: 'cont', Component: ContulMeu }],
           },
           {
             // Zona proprietarului: doar pentru conturile de proprietar (altfel -> "Intra in cont").

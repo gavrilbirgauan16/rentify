@@ -97,7 +97,7 @@ body { margin: 0; background: var(--fundal); }
 .meniu a:hover::after { transform: scaleX(.6); }
 .meniu a[aria-current='page'] { color: var(--principal); }
 .meniu a[aria-current='page']::after { transform: scaleX(1); }
-.antet .actiuni { display: flex; gap: 8px; flex-shrink: 0; margin-left: auto; }
+.antet .actiuni { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; } /* centrate pe verticala */
 /* ".antet .buton-meniu" (nu doar ".buton-meniu"): mai specific decat ".buton { display: inline-flex }",
    care e scris mai jos in fisier si altfel ar castiga (la egalitate castiga regula scrisa ultima). */
 .antet .buton-meniu { display: none; }
@@ -685,7 +685,10 @@ select.intrare {
 .pagina-mesaj p { color: var(--text-secundar); max-width: 46ch; margin: 0 0 18px; }
 
 /* Utilizatorul conectat, in antet */
-.salut { color: var(--text-secundar); white-space: nowrap; padding: 0 8px; }
+.salut {
+  display: inline-flex; align-items: center; gap: .3em; min-height: 2.6em; padding: 0 .9em; border-radius: var(--raza-buton);
+  color: var(--text-secundar); white-space: nowrap; transition: background .15s, color .15s;
+}
 .salut strong { color: var(--text); }
 
 /* ---------- Subsol ---------- */
@@ -700,6 +703,44 @@ select.intrare {
   background: var(--principal); color: #fff !important; font-weight: 600; transition: top .15s;
 }
 .sari-la-continut:focus { top: 12px; }
+
+/* ---------- Paginile scurte ale contului (parola uitata, resetare, confirmare) ---------- */
+/* Acelasi aspect ca fata cardului "Intra in cont": utilizatorul simte ca e in acelasi loc */
+.pagina-simpla { display: grid; place-items: center; padding: 48px 0 72px; }
+.card-simplu {
+  width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 14px;
+  background: var(--suprafata); border: 1px solid var(--bordura); border-radius: 24px; box-shadow: var(--umbra-mare); padding: 28px;
+}
+.card-simplu.card-schelet { min-height: 320px; }
+.card-simplu .titlu-card { text-align: center; }
+.card-simplu .titlu-card h1 { font-size: 1.55rem; margin-bottom: .15em; }
+.card-simplu .titlu-card p { margin: 0; color: var(--text-secundar); font-size: .92rem; }
+.card-simplu .iconita-mare { font-size: 2.6rem; margin-bottom: 8px; }
+.card-simplu .nota { text-align: center; }
+.card-simplu .schimba { text-align: center; color: var(--text-secundar); font-size: .9rem; margin: 0; }
+.card-simplu .schimba a, .card-simplu .alerta a { font-weight: 700; color: var(--principal); }
+.card-simplu > .buton { text-align: center; text-decoration: none; }
+.formular-simplu { display: flex; flex-direction: column; gap: 12px; }
+
+/* "Ai uitat parola?" - mic, aliniat la dreapta sub parola (cardul de intrare trebuie sa incapa fara derulare) */
+.link-uitat { align-self: flex-end; margin-top: -4px; font-size: .85rem; font-weight: 600; color: var(--principal); text-underline-offset: 3px; }
+
+/* ---------- Contul meu ---------- */
+/* Doua coloane pe ecran lat (datele | parola + email), una singura pe ecran ingust */
+.grila-setari { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 16px; align-items: start; }
+.coloana-setari { display: grid; gap: 16px; }
+.card-setari {
+  display: flex; flex-direction: column; gap: 12px; padding: 22px 24px;
+  background: var(--suprafata); border: 1px solid var(--bordura); border-radius: var(--raza); box-shadow: var(--umbra);
+}
+.card-setari h2 { margin: 0; font-size: 1.3rem; }
+.actiuni-setari { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.actiuni-setari .link-uitat { align-self: center; margin: 0; }
+.email-curent { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; overflow-wrap: anywhere; }
+/* Salutul din antet duce la "Contul meu": la mouse se coloreaza ca un buton discret */
+a.salut { text-decoration: none; }
+a.salut:hover { background: var(--suprafata-2); color: var(--text); }
+a.salut:hover strong, a.salut[aria-current='page'] strong { color: var(--principal); }
 
 /* ---------- Abonamentul meu ---------- */
 /* Text citit doar de cititoarele de ecran (ex. "Inclus:" langa bifa), ascuns vizual */
