@@ -34,9 +34,9 @@ test('SCOPED: serviciile aceleiasi cereri impart accesorii (nu-si fac fiecare un
 });
 
 test('SCOPED + SINGLETON: servicii diferite (si cereri diferite) primesc acelasi cache', () => {
-  const a = container.createScope().resolve('abonamentProprietar');
+  const a = container.createScope().resolve('abonament');
   const b = container.createScope().resolve('planuriAdmin');
-  assert.notEqual(a, container.createScope().resolve('abonamentProprietar'));
+  assert.notEqual(a, container.createScope().resolve('abonament'));
   assert.equal(a.cache, b.cache);
 });
 
