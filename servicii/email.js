@@ -2,6 +2,10 @@
 // fara SMTP (in dezvoltare) le afiseaza in consola, ca linkurile sa poata fi testate oricum.
 const nodemailer = require('nodemailer');
 const config = require('../config');
+const log = require('../infrastructura/logger').logger.child({ modul: 'email' });
+
+// In log, adresa apare mascata ("g***@student.usv.ro"): ajunge pentru depanare, fara sa expuna datele cuiva.
+const mascheaza = (adresa) => String(adresa).replace(/^(.)[^@]*(@.*)$/, '$1***$2');
 
 const transport = config.smtp
   ? nodemailer.createTransport({
@@ -17,7 +21,7 @@ const transport = config.smtp
 async function trimite({ catre, subiect, text, html }) {
   if (!transport) {
     if (config.esteProductie) {
-      console.error(`Email NEtrimis catre ${catre} („${subiect}”): SMTP nu este configurat.`);
+      log.error('Email NEtrimis: SMTP nu este configurat', { catre: mascheaza(catre), subiect });
       return false;
     }
     console.log(`\n===== EMAIL (doar in consola, SMTP neconfigurat) =====\nCatre: ${catre}\nSubiect: ${subiect}\n\n${text}\n======================================================\n`);
@@ -25,9 +29,10 @@ async function trimite({ catre, subiect, text, html }) {
   }
   try {
     await transport.sendMail({ from: config.smtp.de, to: catre, subject: subiect, text, html });
+    log.info('Email trimis', { catre: mascheaza(catre), subiect });
     return true;
   } catch (eroare) {
-    console.error(`Emailul catre ${catre} nu a putut fi trimis:`, eroare.message);
+    log.error('Emailul nu a putut fi trimis', { catre: mascheaza(catre), subiect, eroare: eroare.message });
     return false;
   }
 }
@@ -35,14 +40,14 @@ async function trimite({ catre, subiect, text, html }) {
 // Verifica la pornire ca setarile SMTP sunt bune (ex. parola de aplicatie gresita). Doar afiseaza rezultatul.
 async function verificaConexiunea() {
   if (!transport) {
-    console.log('Email: SMTP neconfigurat, emailurile se afiseaza in consola.');
+    log.info('SMTP neconfigurat: emailurile se afiseaza in consola');
     return;
   }
   try {
     await transport.verify();
-    console.log(`Email: conectat la ${config.smtp.host} ca ${config.smtp.user}.`);
+    log.info(`Conectat la ${config.smtp.host}`, { cont: mascheaza(config.smtp.user) });
   } catch (eroare) {
-    console.error(`Email: nu ma pot conecta la ${config.smtp.host} (${eroare.message}). Verifica SMTP_USER si SMTP_PASS din .env.`);
+    log.error(`Nu ma pot conecta la ${config.smtp.host}. Verifica SMTP_USER si SMTP_PASS din .env.`, { eroare: eroare.message });
   }
 }
 

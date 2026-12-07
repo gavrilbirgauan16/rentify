@@ -13,8 +13,16 @@
 // In container e SINGLETON: abonarile se fac o singura data, la pornire, si trebuie sa existe pentru toate cererile.
 const { EventEmitter } = require('node:events');
 
+// Un logger care nu scrie nimic (pentru magistralele create direct, ex. in teste).
+const TACUT = { error() {} };
+
 class Evenimente {
   #emitter = new EventEmitter();
+  #log;
+
+  constructor({ logger } = {}) {
+    this.#log = logger ? logger.child({ modul: 'evenimente' }) : TACUT;
+  }
 
   // Aboneaza un consumator la un eveniment. nume = cine e (apare in consola daca esueaza).
   //   evenimente.aboneaza('anunt.aprobat', 'email-proprietar', async (date) => { ... });
@@ -38,7 +46,7 @@ class Evenimente {
     return rezultate.map((r, i) => {
       const consumator = abonati[i].numeConsumator;
       if (r.status === 'fulfilled') return { consumator, ok: true };
-      console.error(`Evenimentul "${eveniment}": consumatorul "${consumator}" a esuat:`, r.reason?.message ?? r.reason);
+      this.#log.error(`Consumatorul "${consumator}" a esuat la evenimentul "${eveniment}"`, { eroare: r.reason?.message ?? String(r.reason) });
       return { consumator, ok: false, eroare: r.reason };
     });
   }
