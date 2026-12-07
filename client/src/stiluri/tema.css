@@ -97,7 +97,7 @@ body { margin: 0; background: var(--fundal); }
 .meniu a:hover::after { transform: scaleX(.6); }
 .meniu a[aria-current='page'] { color: var(--principal); }
 .meniu a[aria-current='page']::after { transform: scaleX(1); }
-.antet .actiuni { display: flex; gap: 8px; flex-shrink: 0; margin-left: auto; }
+.antet .actiuni { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; } /* centrate pe verticala */
 /* ".antet .buton-meniu" (nu doar ".buton-meniu"): mai specific decat ".buton { display: inline-flex }",
    care e scris mai jos in fisier si altfel ar castiga (la egalitate castiga regula scrisa ultima). */
 .antet .buton-meniu { display: none; }
@@ -685,7 +685,10 @@ select.intrare {
 .pagina-mesaj p { color: var(--text-secundar); max-width: 46ch; margin: 0 0 18px; }
 
 /* Utilizatorul conectat, in antet */
-.salut { color: var(--text-secundar); white-space: nowrap; padding: 0 8px; }
+.salut {
+  display: inline-flex; align-items: center; gap: .3em; min-height: 2.6em; padding: 0 .9em; border-radius: var(--raza-buton);
+  color: var(--text-secundar); white-space: nowrap; transition: background .15s, color .15s;
+}
 .salut strong { color: var(--text); }
 
 /* ---------- Subsol ---------- */
@@ -734,8 +737,10 @@ select.intrare {
 .actiuni-setari { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .actiuni-setari .link-uitat { align-self: center; margin: 0; }
 .email-curent { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; overflow-wrap: anywhere; }
-a.salut { text-decoration: none; border-radius: 10px; }
-a.salut:hover strong { color: var(--principal); text-decoration: underline; text-underline-offset: 3px; }
+/* Salutul din antet duce la "Contul meu": la mouse se coloreaza ca un buton discret */
+a.salut { text-decoration: none; }
+a.salut:hover { background: var(--suprafata-2); color: var(--text); }
+a.salut:hover strong, a.salut[aria-current='page'] strong { color: var(--principal); }
 
 /* ---------- Abonamentul meu ---------- */
 /* Text citit doar de cititoarele de ecran (ex. "Inclus:" langa bifa), ascuns vizual */
