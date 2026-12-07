@@ -6,7 +6,8 @@ const { decide } = require('./contactari');
 const D = require('./date');
 
 class Chirias {
-  constructor({ anuntAccessor, contactareAccessor, favoritAccessor, verificariPlan }) {
+  constructor({ anuntAccessor, contactareAccessor, favoritAccessor, verificariPlan, logger }) {
+    this.log = logger.child({ modul: 'chirias' });
     this.anunturi = anuntAccessor;
     this.contactari = contactareAccessor;
     this.favorite = favoritAccessor;
@@ -50,8 +51,14 @@ class Chirias {
       this.contactari.aContactat(chiriasId, anuntId, D.inceputLuna(D.azi())),
     ]);
     const decizie = decide({ dejaContactat, folosite: situatie.folosit, maxim: situatie.maxim });
-    if (!decizie.permis) return { refuzat: true, situatie };
-    if (decizie.consuma) await this.contactari.adauga(chiriasId, anuntId);
+    if (!decizie.permis) {
+      this.log.info('Contactare refuzata: limita lunii atinsa', { chirias: chiriasId, anunt: anuntId, maxim: situatie.maxim });
+      return { refuzat: true, situatie };
+    }
+    if (decizie.consuma) {
+      await this.contactari.adauga(chiriasId, anuntId);
+      this.log.info('Telefon dezvaluit (contactare consumata)', { chirias: chiriasId, anunt: anuntId, ramase: decizie.ramase });
+    }
     return { proprietar, situatie, consumat: decizie.consuma, ramase: decizie.ramase };
   }
 
