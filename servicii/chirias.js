@@ -18,6 +18,26 @@ class Chirias {
     return this.verificariPlan.situatieContactari(chiriasId);
   }
 
+  // "Contactarile mele": cat a folosit din plan luna aceasta + anunturile contactate (cele mai noi primele).
+  // Telefonul proprietarului ramane vizibil doar cat timp anuntul e inca pe site (activ, nesters, proprietate activa):
+  // daca proprietarul l-a retras sau sters, nu mai vrea sa fie sunat pentru el.
+  async contactariLuna(chiriasId) {
+    const [situatie, randuri] = await Promise.all([
+      this.verificariPlan.situatieContactari(chiriasId),
+      this.contactari.getDeLa(chiriasId, D.inceputLuna(D.azi())),
+    ]);
+    const lista = randuri.map(({ creat_la, anunt: a }) => {
+      const public_ = a.stare === 'activ' && !a.sters_la && a.proprietate.stare !== 'inactiv';
+      return {
+        contactat_la: creat_la,
+        anunt: { id: a.id, titlu: a.titlu, pret: a.pret, moneda: a.moneda, tip: a.tip, oras: a.proprietate.oras, zona: a.proprietate.zona },
+        pe_site: public_,
+        proprietar: public_ ? { prenume: a.proprietate.utilizator.prenume, telefon: a.proprietate.utilizator.telefon } : null,
+      };
+    });
+    return { situatie, lista };
+  }
+
   // Dezvaluie telefonul proprietarului unui anunt public.
   // Prima cerere a lunii pentru un anunt consuma o contactare; acelasi anunt din nou, luna asta, nu mai consuma.
   // Intoarce { negasit } | { refuzat, situatie } | { proprietar: { telefon, prenume }, situatie, consumat, ramase }.

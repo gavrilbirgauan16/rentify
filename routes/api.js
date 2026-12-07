@@ -76,6 +76,7 @@ router.post('/cont/email/confirmare', limitaResetare, actiune(ContApiController,
 // Chiriasul conectat: contactarea proprietarului (cu limita din plan) si favoritele.
 const doarChirias = [cereAutentificareApi, cereRolApi('chirias')];
 router.get('/contactari', doarChirias, actiune(ChiriasApiController, 'situatie'));
+router.get('/contactari/luna', doarChirias, actiune(ChiriasApiController, 'contactariLuna')); // "Contactarile mele"
 router.post('/anunturi/:id/contact', doarChirias, actiune(ChiriasApiController, 'contact'));
 router.get('/favorite', doarChirias, actiune(ChiriasApiController, 'listaFavorite'));
 router.post('/favorite/:id', doarChirias, actiune(ChiriasApiController, 'adaugaFavorit'));
@@ -102,8 +103,15 @@ router.delete('/proprietar/anunturi/:id', doarProprietar, actiune(AnunturiPropri
 router.post('/proprietar/anunturi/:id/imagini', doarProprietar, incarcaImagini, actiune(AnunturiProprietarApiController, 'adaugaImagini'));
 router.delete('/proprietar/anunturi/:id/imagini/:idImagine', doarProprietar, actiune(AnunturiProprietarApiController, 'stergeImagine'));
 
-// Abonamentul proprietarului: situatia, previzualizarea pretului, schimbarea (plata simulata), renuntarea la cea programata.
+// "Abonamentul meu": situatia, previzualizarea pretului, schimbarea (plata simulata), renuntarea la cea programata.
+// Aceleasi reguli pentru proprietar si chirias (fiecare vede si alege doar planurile rolului lui - verificat in serviciu).
 const limitaPlati = limita(15, 20); // cineva care apasa "Plateste" la nesfarsit (sau un script)
+const cuAbonament = [cereAutentificareApi, cereRolApi('proprietar', 'chirias')];
+router.get('/abonament', cuAbonament, actiune(AbonamentApiController, 'situatie'));
+router.get('/abonament/previzualizare', cuAbonament, actiune(AbonamentApiController, 'previzualizare'));
+router.post('/abonament/schimba', cuAbonament, limitaPlati, actiune(AbonamentApiController, 'schimba'));
+router.delete('/abonament/programat', cuAbonament, actiune(AbonamentApiController, 'anuleazaProgramat'));
+// Adresele vechi, doar pentru proprietar (raman pentru clientii existenti: Postman, testele de integrare).
 router.get('/proprietar/abonament', doarProprietar, actiune(AbonamentApiController, 'situatie'));
 router.get('/proprietar/abonament/previzualizare', doarProprietar, actiune(AbonamentApiController, 'previzualizare'));
 router.post('/proprietar/abonament/schimba', doarProprietar, limitaPlati, actiune(AbonamentApiController, 'schimba'));
