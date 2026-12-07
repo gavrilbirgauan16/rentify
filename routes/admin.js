@@ -1,7 +1,7 @@
 // Toata partea de administrare, sub /admin. O singura regula le protejeaza pe toate:
 // trebuie sa fii conectat SI sa ai rolul "admin".
 const express = require('express');
-const { cereAutentificare, cereRol } = require('../middleware/autentificare');
+const { cereAutentificare, cereRol, cereParolaNoua } = require('../middleware/autentificare');
 const PanouController = require('../controllers/PanouController');
 const JurnalController = require('../controllers/JurnalController');
 const CautareController = require('../controllers/CautareController');
@@ -14,7 +14,7 @@ const utilizatoriRouter = require('./utilizatori');
 
 const router = express.Router();
 
-router.use(cereAutentificare, cereRol('admin'));
+router.use(cereAutentificare, cereRol('admin'), cereParolaNoua); // + parola temporara -> intai una noua
 
 // Adresa paginii curente (cu filtrele ei): butoanele din liste se intorc aici dupa ce fac ceva.
 router.use((req, res, next) => { res.locals.adresaCurenta = req.originalUrl; next(); });
