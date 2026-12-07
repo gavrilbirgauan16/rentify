@@ -11,14 +11,22 @@ const AnuntViewModel = require('../models/AnuntViewModel');
 const { stergeFisiere, eroareImagini } = require('../middleware/incarcareImagini');
 const { textBlocare, CUVINTE_ANUNTURI } = require('./limite');
 const moderare = require('./moderare');
+const { PREFIXE } = require('./cache');
 
 const { verificaProprietatea } = AnuntViewModel;
 
 class AnunturiProprietar {
-  constructor({ anuntAccessor, proprietateAccessor, verificariPlan }) {
+  constructor({ anuntAccessor, proprietateAccessor, verificariPlan, cache, logger }) {
     this.anunturi = anuntAccessor;
     this.proprietati = proprietateAccessor;
     this.verificariPlan = verificariPlan;
+    this.cache = cache; // Singleton
+    this.log = logger.child({ modul: 'anunturiProprietar' });
+  }
+
+  // Laboratorul 11: dupa orice schimbare, anunturile publice din cache nu mai sunt valabile.
+  #golesteCache() {
+    this.cache.stergeDupaPrefix(PREFIXE.ANUNTURI);
   }
 
   // Daca anuntul intra intr-o stare care ocupa un loc din plan, verificam limita; intoarce textul erorii sau null.
@@ -81,6 +89,8 @@ class AnunturiProprietar {
     if (Object.keys(erori).length > 0) return renunta({ model, erori, lista });
 
     const anunt = await this.anunturi.addEntity({ ...model.catreEntitate(), stare, aprobat_la: null }, noi, proprietarId);
+    this.#golesteCache();
+    this.log.info('Anunt adaugat', { anunt: anunt.id, proprietar: proprietarId, stare, poze: noi.length });
     return { anunt, stare };
   }
 
@@ -122,6 +132,8 @@ class AnunturiProprietar {
       id, { ...deSalvat, stare, aprobat_la: pastreazaAprobarea ? entitate.aprobat_la : null }, noi, deSters, proprietarId,
     );
     stergeFisiere(caiSterse); // imaginile sterse dispar si de pe disc
+    this.#golesteCache();
+    this.log.info('Anunt modificat', { anunt: id, proprietar: proprietarId, stare, pastreazaAprobarea });
     return { anunt: (await this.getALui(proprietarId, id)).entitate, stare, eraAprobat, pastreazaAprobarea };
   }
 
@@ -137,6 +149,8 @@ class AnunturiProprietar {
     const blocat = await this.eroareLimita(proprietarId, stare, entitate.stare);
     if (blocat) return { blocat };
     await this.anunturi.schimbaStare(id, stare); // aprobarea (aprobat_la) ramane cum era
+    this.#golesteCache();
+    this.log.info('Anunt publicat', { anunt: id, proprietar: proprietarId, stare });
     return { anunt: { ...entitate, stare }, stare, schimbat: true };
   }
 
@@ -148,6 +162,8 @@ class AnunturiProprietar {
     const { entitate } = gasit;
     if (entitate.stare === 'inactiv') return { anunt: entitate, stareVeche: 'inactiv', schimbat: false };
     await this.anunturi.schimbaStare(id, 'inactiv');
+    this.#golesteCache();
+    this.log.info('Anunt retras', { anunt: id, proprietar: proprietarId, stareVeche: entitate.stare });
     return { anunt: { ...entitate, stare: 'inactiv', motiv_respingere: null }, stareVeche: entitate.stare, schimbat: true };
   }
 
@@ -159,6 +175,8 @@ class AnunturiProprietar {
     if (!gasit) return { negasit: true };
     // false = l-a sters altcineva intre timp (ex. dublu-click / alt tab): pentru el, anuntul nu mai exista.
     if (!(await this.anunturi.stergeLogic(id))) return { negasit: true };
+    this.#golesteCache();
+    this.log.info('Anunt sters (logic)', { anunt: id, proprietar: proprietarId });
     return { anunt: gasit.entitate };
   }
 
@@ -186,6 +204,8 @@ class AnunturiProprietar {
     const stare = entitate.stare === 'activ' ? 'in_asteptare' : entitate.stare;
     const { caiSterse } = await this.anunturi.updateEntity(id, { stare, aprobat_la: null }, noi, deSters, proprietarId);
     stergeFisiere(caiSterse);
+    this.#golesteCache();
+    this.log.info('Pozele anuntului schimbate', { anunt: id, proprietar: proprietarId, adaugate: noi.length, sterse: deSters.length, stare });
     const dupa = await this.getALui(proprietarId, id);
     return { anunt: dupa.entitate, imagini: dupa.imagini, stare };
   }

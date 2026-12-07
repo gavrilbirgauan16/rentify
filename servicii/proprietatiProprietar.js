@@ -8,6 +8,7 @@
 // Dependintele (accesorul, verificarile de plan) vin prin constructor, de la containerul DI.
 const ProprietateViewModel = require('../models/ProprietateViewModel');
 const { textBlocare, CUVINTE_PROPRIETATI } = require('./limite');
+const { PREFIXE } = require('./cache');
 
 // Starile pe care le alege proprietarul. "Inactiv" se pune doar prin dezactivare,
 // ca la reactivare sa putem verifica limita planului.
@@ -27,9 +28,17 @@ function modelDin(date, proprietarId, stareActuala = null) {
 }
 
 class ProprietatiProprietar {
-  constructor({ proprietateAccessor, verificariPlan }) {
+  constructor({ proprietateAccessor, verificariPlan, cache, logger }) {
     this.proprietati = proprietateAccessor;
     this.verificariPlan = verificariPlan;
+    this.cache = cache; // Singleton
+    this.log = logger.child({ modul: 'proprietatiProprietar' });
+  }
+
+  // Laboratorul 11: proprietatea apare pe anunturile publice (oras, zona, camere, stare) - o schimbare a ei
+  // invalideaza anunturile din cache.
+  #golesteCache() {
+    this.cache.stergeDupaPrefix(PREFIXE.ANUNTURI);
   }
 
   // Lista proprietarului si cat ii mai permite planul.
@@ -58,7 +67,9 @@ class ProprietatiProprietar {
     if (blocat) return { blocat };
     const { model, erori } = modelDin(date, proprietarId);
     if (Object.keys(erori).length > 0) return { model, erori };
-    return { proprietate: await this.proprietati.addEntity(model.catreEntitate()) };
+    const proprietate = await this.proprietati.addEntity(model.catreEntitate());
+    this.log.info('Proprietate adaugata', { proprietate: proprietate.id, proprietar: proprietarId });
+    return { proprietate };
   }
 
   // Modificarea unei proprietati a lui. O proprietate inactiva ramane inactiva (se activeaza separat).
@@ -69,6 +80,8 @@ class ProprietatiProprietar {
     model.id = id;
     if (Object.keys(erori).length > 0) return { model, erori };
     await this.proprietati.updateEntity(id, model.catreEntitate());
+    this.#golesteCache();
+    this.log.info('Proprietate modificata', { proprietate: id, proprietar: proprietarId });
     return { model, proprietate: await this.getALui(proprietarId, id) };
   }
 
@@ -78,6 +91,8 @@ class ProprietatiProprietar {
     if (!entitate) return { negasita: true };
     if (entitate.stare === 'inactiv') return { proprietate: entitate, schimbat: false, anunturiDezactivate: 0 };
     const r = await this.proprietati.schimbaStare(id, 'inactiv');
+    this.#golesteCache();
+    this.log.info('Proprietate dezactivata', { proprietate: id, proprietar: proprietarId, anunturiDezactivate: r.anunturiDezactivate });
     return { proprietate: r.proprietate, schimbat: true, anunturiDezactivate: r.anunturiDezactivate };
   }
 
@@ -89,6 +104,8 @@ class ProprietatiProprietar {
     const blocat = await this.verificaLimita(proprietarId);
     if (blocat) return { blocat };
     const r = await this.proprietati.schimbaStare(id, 'liber', { reactiveazaAnunturi: false });
+    this.#golesteCache();
+    this.log.info('Proprietate activata', { proprietate: id, proprietar: proprietarId });
     return { proprietate: r.proprietate, schimbat: true };
   }
 }

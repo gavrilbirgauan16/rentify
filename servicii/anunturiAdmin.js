@@ -12,6 +12,7 @@ const AnuntViewModel = require('../models/AnuntViewModel');
 const { stergeFisiere, eroareImagini } = require('../middleware/incarcareImagini');
 const { valideazaMotiv, amprentaContinut } = require('./moderare');
 const Evenimente = require('./evenimente');
+const { PREFIXE } = require('./cache');
 const F = require('./filtre');
 
 const { verificaProprietatea } = AnuntViewModel;
@@ -59,12 +60,19 @@ function dateModerare(entitate, admin, motiv = null) {
 }
 
 class AnunturiAdmin {
-  constructor({ anuntAccessor, proprietateAccessor, utilizatorAccessor, jurnal, evenimente }) {
+  constructor({ anuntAccessor, proprietateAccessor, utilizatorAccessor, jurnal, evenimente, cache, logger }) {
     this.anunturi = anuntAccessor;
     this.proprietati = proprietateAccessor;
     this.utilizatori = utilizatorAccessor;
     this.jurnal = jurnal;
     this.evenimente = evenimente; // Singleton: magistrala prin care anuntam ce s-a intamplat
+    this.cache = cache; // Singleton
+    this.log = logger.child({ modul: 'anunturiAdmin' });
+  }
+
+  // Laboratorul 11: dupa orice schimbare, anunturile publice din cache nu mai sunt valabile.
+  #golesteCache() {
+    this.cache.stergeDupaPrefix(PREFIXE.ANUNTURI);
   }
 
   // O pagina din lista filtrata (cu pozele) + listele pentru filtre. Implicit lista NU contine anunturile sterse;
@@ -132,6 +140,8 @@ class AnunturiAdmin {
     const deSalvat = model.catreEntitate();
     const anunt = await this.anunturi.addEntity({ ...deSalvat, aprobat_la: deSalvat.stare === 'activ' ? new Date() : null }, noi, admin.id);
     await this.jurnal.noteaza(admin, 'creare', 'anunt', anunt.id, anunt.titlu);
+    this.#golesteCache();
+    this.log.info('Anunt adaugat de admin', { anunt: anunt.id, admin: admin.id, stare: deSalvat.stare });
     return { anunt };
   }
 
@@ -165,6 +175,8 @@ class AnunturiAdmin {
     const { caiSterse } = await this.anunturi.updateEntity(id, deSalvat, noi, deSters, admin.id);
     stergeFisiere(caiSterse); // imaginile sterse dispar si de pe disc
     await this.jurnal.noteaza(admin, 'modificare', 'anunt', id, model.titlu);
+    this.#golesteCache();
+    this.log.info('Anunt modificat de admin', { anunt: id, admin: admin.id, stare: deSalvat.stare });
     return { model };
   }
 
@@ -178,6 +190,8 @@ class AnunturiAdmin {
     if (entitate.proprietate.stare === 'inactiv') return { proprietateInactiva: entitate.proprietate.denumire };
     await this.anunturi.schimbaStare(id, 'activ', { aprobat_la: entitate.aprobat_la ?? new Date() });
     await this.jurnal.noteaza(admin, 'activare', 'anunt', id, entitate.titlu);
+    this.#golesteCache();
+    this.log.info('Anunt activat de admin', { anunt: id, admin: admin.id });
     return { titlu: entitate.titlu };
   }
 
@@ -187,6 +201,8 @@ class AnunturiAdmin {
     if (!entitate) return { negasit: true };
     await this.anunturi.schimbaStare(id, 'inactiv');
     await this.jurnal.noteaza(admin, 'dezactivare', 'anunt', id, entitate.titlu);
+    this.#golesteCache();
+    this.log.info('Anunt dezactivat de admin', { anunt: id, admin: admin.id });
     return { titlu: entitate.titlu };
   }
 
@@ -202,6 +218,8 @@ class AnunturiAdmin {
     // Conditia "in asteptare" e verificata chiar in baza de date (vezi accesorul): doi admini deodata nu-l aproba de doua ori.
     if (!(await this.anunturi.aproba(id))) return { nuMaiAsteapta: true };
     // Aprobarea e facuta; restul (email, jurnal) il fac consumatorii evenimentului.
+    this.#golesteCache();
+    this.log.info('Anunt aprobat', { anunt: id, admin: admin.id });
     await this.evenimente.publica(Evenimente.ANUNT_APROBAT, dateModerare(entitate, admin));
     return { titlu: entitate.titlu };
   }
@@ -214,6 +232,8 @@ class AnunturiAdmin {
     const { motiv, eroare } = valideazaMotiv(motivTrimis);
     if (eroare) return { eroare };
     if (!(await this.anunturi.respinge(id, motiv))) return { nuSePoate: true };
+    this.#golesteCache();
+    this.log.info('Anunt respins', { anunt: id, admin: admin.id });
     await this.evenimente.publica(Evenimente.ANUNT_RESPINS, dateModerare(entitate, admin, motiv));
     return { titlu: entitate.titlu };
   }
@@ -221,7 +241,11 @@ class AnunturiAdmin {
   // Readuce un anunt sters logic, ca CIORNA. Intoarce anuntul sau null (daca nu mai e printre cele sterse).
   async restaureaza(id, admin) {
     const anunt = await this.anunturi.restaureaza(id);
-    if (anunt) await this.jurnal.noteaza(admin, 'restaurare', 'anunt', id, anunt.titlu);
+    if (anunt) {
+      await this.jurnal.noteaza(admin, 'restaurare', 'anunt', id, anunt.titlu);
+      this.#golesteCache();
+      this.log.info('Anunt restaurat (ca ciorna)', { anunt: id, admin: admin.id });
+    }
     return anunt;
   }
 }
