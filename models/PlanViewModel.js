@@ -24,19 +24,22 @@ const CARACTERISTICI = {
       cheie: 'max_contactari_luna', tip: 'limita', min: 0, campFormular: 'Contactări de proprietari pe lună',
       text: (v) => (v === null ? 'Contactezi proprietari fără limită' : `${v} contactări de proprietari pe lună`),
     },
-    { cheie: 'chirie_impartita', tip: 'beneficiu', text: () => 'Chiria împărțită cu colegii, fiecare își vede partea' },
-    { cheie: 'dovezi_utilitati', tip: 'beneficiu', text: () => 'Încarci dovezi de plată pentru utilități' },
-    { cheie: 'amanare_plata', tip: 'beneficiu', text: () => 'Ceri amânarea plății la proprietar' },
-    { cheie: 'raport_pdf', tip: 'beneficiu', text: () => 'Raport PDF cu plățile tale, pe mail' },
-    { cheie: 'sesizari', tip: 'beneficiu', text: () => 'Sesizări pentru apartament sau bloc' },
+    // Beneficiile de tip "da / nu" (bifate in formularul adminului) se adauga aici, DOAR cand exista in aplicatie
+    // (ex. { cheie: 'raport_pdf', tip: 'beneficiu', text: () => '...' }). Oferta arata numai ce se poate folosi.
   ],
 };
 
 // Ce primeste oricine are un plan pentru rolul respectiv (functii care exista deja in aplicatie).
 const INCLUSE_MEREU = {
-  proprietar: ['Anunțuri cu până la 6 imagini', 'Buton „Sună” pe fiecare anunț', 'Chiria împărțită automat pe chiriași'],
+  proprietar: ['Anunțuri cu până la 6 imagini', 'Buton „Sună” pe fiecare anunț'],
   chirias: ['Vezi toate anunțurile'],
 };
+
+// Ce primeste in plus oricine are un plan PLATIT (pentru orice rol): chitanta si reinnoirea automata.
+const INCLUSE_PLATITE = [
+  'Chitanță pe email la fiecare plată',
+  'Reînnoire automată, cu reamintire pe email cu 7 zile înainte (o poți opri oricând)',
+];
 
 const eGol = (valoare) => valoare === undefined || valoare === null || String(valoare).trim() === '';
 const lei = (valoare) => `${Number(valoare).toLocaleString('ro-RO', { maximumFractionDigits: 2 })} lei`;
@@ -73,6 +76,7 @@ class PlanViewModel {
       if (c.tip === 'limita') lista.push({ text: c.text(eGol(v) ? null : Number(v)), inclus: eGol(v) || Number(v) > 0 });
       else lista.push({ text: c.text(), inclus: String(v) === '1' });
     }
+    if (!this.esteGratuit) for (const text of INCLUSE_PLATITE) lista.push({ text, inclus: true });
     return lista;
   }
 
