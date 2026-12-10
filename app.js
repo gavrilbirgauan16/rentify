@@ -24,7 +24,7 @@ const app = express();
 // Configurare
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
-if (config.esteProductie) app.set('trust proxy', 1); // pe server, in spatele unui proxy HTTPS
+app.set('trust proxy', config.trustProxy); // in spatele unui proxy invers (IIS / HTTPS): adresa reala a vizitatorului
 // Adresa clientului, retinuta cat conexiunea e sigur deschisa (pentru limitarea cererilor; vezi middleware/limitaCereri.js).
 app.use(retineAdresaClientului);
 
