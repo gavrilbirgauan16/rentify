@@ -8,7 +8,8 @@ const helmet = require('helmet');
 const { retineAdresaClientului } = require('./middleware/limitaCereri');
 const path = require('path');
 const context = require('./src/Repository_CodeFirst/context');
-const { scopPeCerere } = require('./infrastructura/container'); // Dependency Injection (laboratorul 10)
+const { container, scopPeCerere } = require('./infrastructura/container'); // Dependency Injection (laboratorul 10)
+const { pornestePlanificatorul } = require('./infrastructura/planificator'); // ce face serverul singur (abonamentele)
 const { incarcaUtilizator } = require('./middleware/autentificare');
 const { pregatesteToken, verificaToken } = require('./middleware/csrf');
 const autentificareRouter = require('./routes/autentificare');
@@ -114,9 +115,12 @@ if (require.main === module) {
     logger.info(`Rentify ruleaza la http://localhost:${config.port}`);
     verificaConexiunea(); // afiseaza daca emailurile pot pleca (SMTP din .env)
   });
+  // Verificarea abonamentelor (reinnoiri, reamintiri): doar pe serverul pornit, nu in teste.
+  const planificator = pornestePlanificatorul({ container, logger });
 
   // La oprire (Ctrl+C sau oprire de catre server) se inchide si conexiunea la baza de date.
   const opreste = () => {
+    planificator.opreste();
     server.close(async () => {
       await context.$disconnect();
       process.exit(0);
