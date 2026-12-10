@@ -56,5 +56,12 @@ class Evenimente {
 Evenimente.ANUNT_APROBAT = 'anunt.aprobat';
 Evenimente.ANUNT_RESPINS = 'anunt.respins';
 Evenimente.PAROLA_SCHIMBATA = 'cont.parola_schimbata'; // { utilizator: { email, prenume }, cum: 'schimbare' | 'resetare', cand }
+// Abonamente (utilizator = { id, email, prenume, rol } in toate):
+// { utilizator, plan, perioada, suma, referinta, data_inceput, data_sfarsit, motiv: 'schimbare' | 'reinnoire' }
+Evenimente.PLATA_ABONAMENT = 'abonament.plata';
+// { utilizator, tip: 'reinnoire' | 'expirare', dataReinnoirii, plan, suma?, perioada?, planNou?, motiv? }
+Evenimente.REINNOIRE_CURAND = 'abonament.reinnoire_curand';
+// { utilizator, planVechi, planNou, motiv: 'oprita' | 'plan_dezactivat', data_inceput }
+Evenimente.ABONAMENT_EXPIRAT = 'abonament.expirat';
 
 module.exports = Evenimente;

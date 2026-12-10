@@ -112,6 +112,7 @@ router.get('/abonament', cuAbonament, actiune(AbonamentApiController, 'situatie'
 router.get('/abonament/previzualizare', cuAbonament, actiune(AbonamentApiController, 'previzualizare'));
 router.post('/abonament/schimba', cuAbonament, limitaPlati, actiune(AbonamentApiController, 'schimba'));
 router.delete('/abonament/programat', cuAbonament, actiune(AbonamentApiController, 'anuleazaProgramat'));
+router.put('/abonament/reinnoire', cuAbonament, actiune(AbonamentApiController, 'reinnoire')); // reinnoirea automata: da / nu
 // Adresele vechi, doar pentru proprietar (raman pentru clientii existenti: Postman, testele de integrare).
 router.get('/proprietar/abonament', doarProprietar, actiune(AbonamentApiController, 'situatie'));
 router.get('/proprietar/abonament/previzualizare', doarProprietar, actiune(AbonamentApiController, 'previzualizare'));

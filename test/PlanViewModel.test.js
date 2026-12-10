@@ -42,12 +42,11 @@ test('fiecare limita verificata de aplicatie apare in CARACTERISTICI (altfel s-a
   for (const cheie of ['max_proprietati', 'max_anunturi_active']) assert.ok(chei.includes(cheie), cheie);
 });
 
-test('beneficiile chiriasului: bifat = 1, nebifat = 0', () => {
-  const p = PlanViewModel.dinFormular({ ...formularBun(), limita_sesizari: 'on' }, 'chirias');
+test('oferta cinstita: un beneficiu care nu exista in aplicatie nu se salveaza, chiar daca vine din formular', () => {
+  const p = PlanViewModel.dinFormular({ ...formularBun(), limita_sesizari: 'on', limita_raport_pdf: 'on' }, 'chirias');
   const limite = Object.fromEntries(p.catreLimite().map((l) => [l.cheie, l.valoare]));
-  assert.equal(limite.sesizari, 1);
-  assert.equal(limite.raport_pdf, 0);
-  assert.equal(limite.max_contactari_luna, undefined, 'gol = nelimitat');
+  assert.deepEqual(limite, {}, 'doar contactarile, iar gol = nelimitat');
+  assert.deepEqual(PlanViewModel.CARACTERISTICI.chirias.map((c) => c.cheie), ['max_contactari_luna']);
 });
 
 test('un plan inactiv nu poate fi recomandat', () => {
@@ -64,7 +63,9 @@ test('cardul: pret, economie si ce include', () => {
   assert.equal(p.abonati, 4);
   assert.ok(p.caracteristici.some((c) => c.text === 'Până la 3 proprietăți active' && c.inclus));
   assert.ok(p.caracteristici.some((c) => c.text === 'Anunțuri active nelimitate' && c.inclus)); // limita lipsa = nelimitat
-  const gratuit = new PlanViewModel({ rol: 'chirias', pret_lunar: '0', pret_anual: '0', limite: { max_contactari_luna: '5', sesizari: '0' } });
+  assert.ok(p.caracteristici.some((c) => c.text === 'Chitanță pe email la fiecare plată'), 'planul platit: chitanta');
+  const gratuit = new PlanViewModel({ rol: 'chirias', pret_lunar: '0', pret_anual: '0', limite: { max_contactari_luna: '5' } });
   assert.equal(gratuit.esteGratuit, true);
-  assert.ok(gratuit.caracteristici.some((c) => c.text === 'Sesizări pentru apartament sau bloc' && !c.inclus));
+  assert.deepEqual(gratuit.caracteristici.map((c) => c.text), ['Vezi toate anunțurile', '5 contactări de proprietari pe lună'],
+    'gratuitul: fara chitanta / reinnoire (nu plateste nimic)');
 });

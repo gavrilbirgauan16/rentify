@@ -12,6 +12,7 @@
     "verifica": "npm run lint && npm test",
     "backup": "node scripts/backup-db.js",
     "seteaza-parola": "node scripts/seteaza-parola.js",
+    "abonamente:verifica": "node scripts/verifica-abonamente.js",
     "test-orm": "node src/TestORM_CodeFirst/test.js",
     "test-orm-loading": "node src/TestORM_CodeFirst/loading.js",
     "server:porneste": "node scripts/server.js porneste",

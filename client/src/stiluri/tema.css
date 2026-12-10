@@ -790,6 +790,25 @@ a.salut:hover strong, a.salut[aria-current='page'] strong { color: var(--princip
 .nota-stare.programat { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .titlu-abonament { font-size: 1.4rem; margin: 0 0 16px; }
 
+/* Reinnoirea automata: comutatorul (role="switch") si textul cu data / suma */
+.reinnoire { display: grid; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--bordura); }
+.reinnoire-text strong { color: var(--text); }
+.intrerupator {
+  display: inline-flex; align-items: center; gap: 10px; justify-self: start; padding: 4px 0;
+  background: none; border: 0; font: inherit; font-weight: 600; color: var(--text); cursor: pointer;
+}
+.intrerupator-cursor {
+  position: relative; flex: none; width: 44px; height: 24px; border-radius: 999px;
+  background: var(--bordura); transition: background .2s ease;
+}
+.intrerupator-cursor::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgb(18 25 51 / 30%); transition: transform .2s ease;
+}
+.intrerupator[aria-checked='true'] .intrerupator-cursor { background: var(--principal); }
+.intrerupator[aria-checked='true'] .intrerupator-cursor::after { transform: translateX(20px); }
+.intrerupator:disabled { opacity: .6; cursor: wait; }
+
 /* Cardurile cu planuri: dunga aurie sus ca la proprietati; cel recomandat are chenar auriu, al tau unul bleumarin */
 .grila-planuri { list-style: none; margin: 0 0 32px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 16px; }
 .card-plan {

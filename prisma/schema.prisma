@@ -16,6 +16,7 @@ model abonament {
   data_inceput       DateTime          @db.Date
   data_sfarsit       DateTime          @db.Date
   reinnoire_automata Boolean           @default(false)
+  reamintire_trimisa_la DateTime?      @db.Timestamp(6)
   stare              String            @default("activ") @db.VarChar(20)
   referinta_externa  String?           @db.VarChar(100)
   creat_la           DateTime          @default(now()) @db.Timestamp(6)

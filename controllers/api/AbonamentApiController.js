@@ -65,6 +65,8 @@ module.exports = function AbonamentApiController({ abonament: serviciu }) {
       limite: Object.fromEntries(Object.entries(s.limite).map(([cheie, l]) => [cheie, catreLimita(l)])),
       planuri: s.planuri.map(catreDtoPlan),
       istoric: s.istoric.map(catreDtoAbonament),
+      // ce se intampla la final: { gratuit, activa, data, suma, plan_disponibil } (null daca are o schimbare programata)
+      reinnoire: s.reinnoire,
     });
   }
 
@@ -99,5 +101,13 @@ module.exports = function AbonamentApiController({ abonament: serviciu }) {
     res.status(204).end();
   }
 
-  return { situatie, previzualizare, schimba, anuleazaProgramat };
+  // PUT /api/abonament/reinnoire  { activa: true | false } - porneste / opreste reinnoirea automata.
+  // Oprita: la finalul perioadei trece pe planul Gratuit (si primeste un email de reamintire inainte).
+  async function reinnoire(req, res) {
+    const r = await serviciu.seteazaReinnoirea(res.locals.utilizator, corp(req).activa);
+    if (r.eroare) return res.status(400).json({ eroare: r.eroare });
+    res.json({ reinnoire: r.reinnoire });
+  }
+
+  return { situatie, previzualizare, schimba, anuleazaProgramat, reinnoire };
 };

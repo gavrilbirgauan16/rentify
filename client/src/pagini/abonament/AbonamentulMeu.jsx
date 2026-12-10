@@ -91,6 +91,33 @@ function CardPlan({ p, curent, baza }) {
   );
 }
 
+// Reinnoirea automata: ce se intampla la finalul perioadei + comutatorul (role="switch": cititoarele de ecran
+// anunta "Reinnoire automata, pornit / oprit"). r vine de la server: { gratuit, activa, data, suma, plan_disponibil }.
+function Reinnoire({ r, ocupat, laSchimbare }) {
+  if (!r) return null; // are o schimbare programata: o arata nota de sus
+  if (r.gratuit) return <p className="nota reinnoire-text">Planul gratuit se reînnoiește automat, fără nicio plată.</p>;
+
+  let text;
+  if (!r.plan_disponibil) {
+    text = <>Planul nu mai este oferit, deci nu se poate reînnoi: pe <strong>{dataAfisata(r.data)}</strong> treci pe planul Gratuit. Poți alege alt plan mai jos.</>;
+  } else if (r.activa) {
+    text = <>Se reînnoiește automat pe <strong>{dataAfisata(r.data)}</strong> pentru <strong>{lei(r.suma)}</strong>. Primești o reamintire pe email cu 7 zile înainte, apoi chitanța.</>;
+  } else {
+    text = <>Reînnoirea e oprită: pe <strong>{dataAfisata(r.data)}</strong> treci pe planul Gratuit. O poți porni din nou până atunci.</>;
+  }
+  return (
+    <div className="reinnoire">
+      {r.plan_disponibil && (
+        <button type="button" role="switch" aria-checked={r.activa} className="intrerupator" disabled={ocupat} onClick={() => laSchimbare(!r.activa)}>
+          <span className="intrerupator-cursor" aria-hidden="true" />
+          Reînnoire automată
+        </button>
+      )}
+      <p className="nota reinnoire-text">{text}</p>
+    </div>
+  );
+}
+
 // Ce limite are fiecare rol (cheile vin de la server, in "limite").
 const ETICHETE_LIMITE = {
   proprietati: 'Proprietăți active',
@@ -105,7 +132,26 @@ export default function AbonamentulMeu() {
   const { date, eroare, incarcare, reincarca } = useApi('/abonament');
   const [mesaj, setMesaj] = useState(state?.mesaj ? { tip: 'succes', text: state.mesaj } : null);
   const [renunta, setRenunta] = useState(false);
+  const [oprire, setOprire] = useState(false); // fereastra "Opresti reinnoirea?"
   const [ocupat, setOcupat] = useState(false);
+
+  // Oprirea cere confirmare (la final trece pe Gratuit); pornirea se face direct.
+  const laSchimbareReinnoire = (activa) => (activa ? seteazaReinnoirea(true) : setOprire(true));
+
+  async function seteazaReinnoirea(activa) {
+    setOprire(false);
+    setOcupat(true);
+    setMesaj(null);
+    try {
+      await api.put('/abonament/reinnoire', { activa });
+      setMesaj({ tip: 'succes', text: activa ? 'Reînnoirea automată e pornită.' : 'Reînnoirea automată e oprită. La finalul perioadei treci pe planul Gratuit.' });
+      reincarca();
+    } catch (e) {
+      setMesaj({ tip: 'eroare', text: e.message });
+    } finally {
+      setOcupat(false);
+    }
+  }
 
   async function anuleazaProgramat() {
     setRenunta(false);
@@ -152,8 +198,8 @@ export default function AbonamentulMeu() {
                 <dt>Perioada</dt><dd>{dataAfisata(curent.data_inceput)} – {dataAfisata(curent.data_sfarsit)}</dd>
                 <dt>Mai sunt</dt><dd>{zileRamase(curent.data_sfarsit)} {zileRamase(curent.data_sfarsit) === 1 ? 'zi' : 'zile'}</dd>
                 <dt>Plată</dt><dd>{curent.perioada === 'anual' ? 'Anual' : 'Lunar'} · {curent.valoare > 0 ? lei(curent.valoare) : 'gratuit'}</dd>
-                <dt>Reînnoire</dt><dd>{curent.reinnoire_automata ? 'automată' : 'manuală'}</dd>
               </dl>
+              <Reinnoire r={date.reinnoire} ocupat={ocupat} laSchimbare={laSchimbareReinnoire} />
             </>
           ) : (
             <>
@@ -202,6 +248,17 @@ export default function AbonamentulMeu() {
         <div className="butoane-fereastra">
           <button className="buton buton-moale" type="button" onClick={() => setRenunta(false)}>Nu, păstrez schimbarea</button>
           <button className="buton buton-principal" type="button" onClick={anuleazaProgramat}>Da, renunț</button>
+        </div>
+      </Fereastra>
+
+      <Fereastra deschisa={oprire} titlu="Oprești reînnoirea automată?" laInchidere={() => setOprire(false)}>
+        <p>
+          Păstrezi planul <strong>{curent?.plan}</strong> până pe <strong>{curent && dataAfisata(curent.data_sfarsit)}</strong>,
+          apoi treci pe planul Gratuit, cu limitele lui. Nu se mai face nicio plată.
+        </p>
+        <div className="butoane-fereastra">
+          <button className="buton buton-moale" type="button" onClick={() => setOprire(false)}>Nu, o păstrez</button>
+          <button className="buton buton-principal" type="button" onClick={() => seteazaReinnoirea(false)}>Da, opresc reînnoirea</button>
         </div>
       </Fereastra>
     </section>

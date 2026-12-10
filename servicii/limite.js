@@ -1,7 +1,7 @@
 // Limitele din planul de abonament al unui utilizator (ex. cate proprietati poate avea un proprietar).
 // Pe adminul le folosim doar ca sa-l AVERTIZAM; pe proprietar (si mai tarziu pe chirias) le folosim ca sa BLOCAM depasirea.
 
-// Transforma randurile din limita_plan intr-un obiect { max_proprietati: 3, sesizari: 1, ... }.
+// Transforma randurile din limita_plan intr-un obiect { max_proprietati: 3, max_anunturi_active: 3, ... }.
 // O limita care lipseste inseamna "nelimitat" (sau, la beneficii, "neinclus").
 function dinRanduri(randuri = []) {
   return Object.fromEntries(randuri.map((r) => [r.cheie, r.valoare]));
