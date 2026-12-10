@@ -26,7 +26,7 @@ Proiect PPAW - Bîrgăuan Gavril, grupa 3711a, USV.
    linkurile din emailuri; în timpul lucrului `http://localhost:5173`); fără SMTP, emailurile apar doar în consolă.
    Pentru Gmail: verificarea în 2 pași + o „parolă de aplicație” (myaccount.google.com/apppasswords).
 3. Creează baza de date din migrări: `npx prisma migrate deploy`.
-4. (Opțional) Date de test: `npx prisma db seed`.
+4. (Opțional) Date demo: `npm run date-demo -- ParolaDemo123` (conturi pe example.com, toate cu parola dată, proprietăți și anunțuri în mai multe orașe; se poate rula de mai multe ori).
 5. Pune parole conturilor de test: `npm run seteaza-parola -- admin@rentify.test ParolaTa123`.
 
 ## Comenzi
@@ -42,6 +42,7 @@ Proiect PPAW - Bîrgăuan Gavril, grupa 3711a, USV.
 | `npm run lint` | verifică codul cu ESLint |
 | `npm run verifica` | lint + teste (de rulat înainte de commit) |
 | `npm run backup` | copie a bazei de date în `backups/` (de făcut înainte de orice migrare) |
+| `npm run date-demo -- <parola>` | datele demo (prisma/date-demo.js): planurile cu limitele lor, conturi, proprietăți, anunțuri; anunțurile de test sunt șterse logic. Idempotent, într-o singură tranzacție |
 | `npm run seteaza-parola -- <email> <parola>` | setează parola unui utilizator |
 | `npm run abonamente:verifica` | verifică acum abonamentele (reamintiri, reînnoiri, trecerea pe Gratuit), ca serverul la pornire și la 6 ore |
 | `npm run test-orm` | laboratorul 4: afișează date din bază prin accesori (aplicație consolă) |
