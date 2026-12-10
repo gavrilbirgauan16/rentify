@@ -132,6 +132,58 @@ class AbonamentAccessor {
     });
   }
 
+  // ===== Reinnoirea automata (servicii/reinnoiri.js) =====
+
+  // Abonamentele de verificat: ULTIMUL abonament neanulat al fiecarui utilizator activ, daca se termina cel tarziu
+  // la data "panaLa". Doar ultimul: un abonament deja reinnoit ramane in istoric (cu datele lui), dar urmatorul
+  // e cel care conteaza; iar daca ultimul e o schimbare programata, ea inca n-a inceput, deci nu e de verificat.
+  // DISTINCT ON (din PostgreSQL) pastreaza primul rand din fiecare grup - aici, abonamentul cu finalul cel mai tarziu.
+  async getDeVerificat(panaLa) {
+    const ultimele = await this.context.$queryRaw`
+      SELECT id FROM (
+        SELECT DISTINCT ON (a.utilizator_id) a.id, a.data_sfarsit
+        FROM abonament a JOIN utilizator u ON u.id = a.utilizator_id
+        WHERE a.stare = 'activ' AND u.stare = 'activ'
+        ORDER BY a.utilizator_id, a.data_sfarsit DESC, a.id DESC
+      ) ultimele
+      WHERE data_sfarsit <= ${panaLa}::date`;
+    if (ultimele.length === 0) return [];
+    return this.context.abonament.findMany({
+      where: { id: { in: ultimele.map((r) => r.id) } },
+      include: {
+        utilizator: { select: { id: true, email: true, prenume: true, rol: { select: { nume: true } } } },
+        plan_abonament: { select: { id: true, nume: true, activ: true, pret_lunar: true, pret_anual: true } },
+      },
+      orderBy: { id: 'asc' },
+    });
+  }
+
+  // Noteaza ca reamintirea a plecat - DOAR daca nu era deja notata. Intoarce true daca acum s-a notat
+  // (doua verificari simultane: doar una primeste true, deci emailul pleaca o singura data).
+  async marcheazaReamintirea(id) {
+    const r = await this.context.abonament.updateMany({ where: { id, reamintire_trimisa_la: null }, data: { reamintire_trimisa_la: new Date() } });
+    return r.count === 1;
+  }
+
+  // Reinnoirea (sau trecerea pe Gratuit): abonamentul nou + plata simulata, intr-o tranzactie.
+  // Ca la schimbarea planului, blocam randul utilizatorului si verificam ca abonamentul de reinnoit e TOT ultimul
+  // lui: daca doua verificari ruleaza deodata, a doua il gaseste deja reinnoit si nu mai face nimic (null) -
+  // altfel utilizatorul ar plati de doua ori. Intoarce abonamentul nou sau null.
+  async reinnoieste({ curentId, utilizatorId, abonamentNou, plata }) {
+    return this.context.$transaction(async (tx) => {
+      await this.#blocheazaUtilizatorul(tx, utilizatorId);
+      const ultimul = await tx.abonament.findFirst({
+        where: { utilizator_id: utilizatorId, stare: 'activ' },
+        orderBy: [{ data_sfarsit: 'desc' }, { id: 'desc' }],
+        select: { id: true },
+      });
+      if (ultimul?.id !== curentId) return null;
+      const nou = await tx.abonament.create({ data: { ...abonamentNou, utilizator_id: utilizatorId, reinnoire_automata: true, stare: 'activ' } });
+      if (plata) await tx.plata_abonament.create({ data: { ...plata, abonament_id: nou.id, data_platii: new Date() } });
+      return nou;
+    });
+  }
+
   // Blocheaza randul utilizatorului pana la finalul tranzactiei (SELECT ... FOR UPDATE). Fara asta, doua cereri
   // trimise DEODATA (dublu-click, doua taburi) ar citi amandoua acelasi abonament curent si ar plati de doua ori.
   // Cu blocarea, a doua asteapta, apoi vede abonamentul nou si e refuzata (curentId nu mai e acelasi).

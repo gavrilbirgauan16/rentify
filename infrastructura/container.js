@@ -25,6 +25,7 @@ const VerificariPlan = require('../servicii/verificariPlan');
 const ProprietatiProprietar = require('../servicii/proprietatiProprietar');
 const AnunturiProprietar = require('../servicii/anunturiProprietar');
 const Abonament = require('../servicii/abonament');
+const Reinnoiri = require('../servicii/reinnoiri');
 const Chirias = require('../servicii/chirias');
 const Tokenuri = require('../servicii/tokenuri');
 const Autentificare = require('../servicii/autentificare');
@@ -82,6 +83,7 @@ function creeazaContainer() {
     proprietatiProprietar: asClass(ProprietatiProprietar).scoped(),
     anunturiProprietar: asClass(AnunturiProprietar).scoped(),
     abonament: asClass(Abonament).scoped(), // proprietar si chirias
+    reinnoiri: asClass(Reinnoiri).scoped(), // reinnoirea automata (pornita de planificator, un scope pe verificare)
     chirias: asClass(Chirias).scoped(),
     tokenuri: asClass(Tokenuri).scoped(),
     autentificare: asClass(Autentificare).scoped(),
