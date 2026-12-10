@@ -1,5 +1,6 @@
 // Textele emailurilor trimise de aplicatie (simplu text + varianta HTML). Fiecare intoarce { subiect, text, html }.
 const config = require('../config');
+const D = require('./date');
 
 // Escapare pentru HTML (numele utilizatorului ajunge in email).
 const h = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -112,4 +113,83 @@ const parolaSchimbata = (u, cum, cand) => ({
   }),
 });
 
-module.exports = { contExistent, confirmareCont, resetareParola, schimbareEmail, emailSchimbat, anuntAprobat, anuntRespins, parolaSchimbata };
+// ===== Abonamente (plata, reamintirea dinaintea reinnoirii, trecerea pe Gratuit) =====
+// u = { prenume, rol }; linkul duce la "Abonamentul meu" al rolului lui. Datele vin ca text 'AAAA-LL-ZZ'.
+const lei = (suma) => `${Number(suma).toLocaleString('ro-RO', { maximumFractionDigits: 2 })} lei`;
+const zi = (text) => D.afiseaza(text);
+const paginaAbonament = (u) => `${config.appUrl}/${u.rol}/abonament`;
+const PERIOADE = { lunar: 'o lună', anual: 'un an' };
+
+// Chitanta dupa fiecare plata (schimbarea planului sau reinnoirea automata).
+const chitantaAbonament = (u, p) => ({
+  subiect: `Chitanță Rentify: ${p.plan}, ${lei(p.suma)}`,
+  ...sablon({
+    salut: `Bună, ${u.prenume}!`,
+    paragrafe: [
+      p.motiv === 'reinnoire'
+        ? `Abonamentul tău „${p.plan}” a fost reînnoit automat pentru încă ${PERIOADE[p.perioada] ?? p.perioada}.`
+        : `Îți mulțumim! Plata pentru planul „${p.plan}” a fost înregistrată.`,
+      `Suma: ${lei(p.suma)} · Perioada: ${zi(p.data_inceput)} – ${zi(p.data_sfarsit)} · Referința: ${p.referinta}`,
+      'Plată simulată (proiect de facultate): nu s-a retras niciun ban de pe vreun card.',
+    ],
+    buton: 'Vezi abonamentul meu',
+    link: paginaAbonament(u),
+    nota: 'Păstrează acest email ca dovadă a plății. Reînnoirea automată o poți opri oricând din pagina abonamentului.',
+  }),
+});
+
+// Reamintirea cu cateva zile inainte: fie "iti reinnoim planul" (cu suma), fie "treci pe Gratuit".
+const reinnoireCurand = (u, r) => (r.tip === 'reinnoire'
+  ? {
+    subiect: `Abonamentul tău „${r.plan}” se reînnoiește pe ${zi(r.dataReinnoirii)}`,
+    ...sablon({
+      salut: `Bună, ${u.prenume}!`,
+      paragrafe: [
+        `Pe ${zi(r.dataReinnoirii)} îți reînnoim automat planul „${r.plan}” pentru încă ${PERIOADE[r.perioada] ?? r.perioada}, la prețul de ${lei(r.suma)}.`,
+        'Nu trebuie să faci nimic: după plată primești chitanța pe email.',
+        'Dacă nu mai vrei planul, oprește reînnoirea automată din pagina abonamentului înainte de această dată; vei trece apoi pe planul Gratuit.',
+      ],
+      buton: 'Gestionează abonamentul',
+      link: paginaAbonament(u),
+      nota: 'Primești acest email o singură dată pentru fiecare reînnoire.',
+    }),
+  }
+  : {
+    subiect: `Abonamentul tău „${r.plan}” se încheie pe ${zi(D.adunaZile(r.dataReinnoirii, -1))}`,
+    ...sablon({
+      salut: `Bună, ${u.prenume}!`,
+      paragrafe: [
+        `Abonamentul tău „${r.plan}” se încheie pe ${zi(D.adunaZile(r.dataReinnoirii, -1))} și nu se va reînnoi`
+          + (r.motiv === 'plan_dezactivat' ? ', deoarece planul nu mai este oferit.' : ', deoarece ai oprit reînnoirea automată.'),
+        `Din ${zi(r.dataReinnoirii)} vei trece pe planul ${r.planNou ? `„${r.planNou}”` : 'gratuit'}.`,
+        r.motiv === 'plan_dezactivat'
+          ? 'Dacă vrei în continuare un plan plătit, alege unul dintre planurile disponibile.'
+          : 'Dacă vrei să păstrezi planul, pornește din nou reînnoirea automată din pagina abonamentului.',
+      ],
+      buton: 'Gestionează abonamentul',
+      link: paginaAbonament(u),
+      nota: 'Primești acest email o singură dată.',
+    }),
+  });
+
+// Dupa trecerea pe Gratuit (reinnoirea oprita sau planul nu mai e oferit).
+const abonamentExpirat = (u, e) => ({
+  subiect: `Ai trecut pe planul „${e.planNou}”`,
+  ...sablon({
+    salut: `Bună, ${u.prenume}!`,
+    paragrafe: [
+      `Abonamentul tău „${e.planVechi}” s-a încheiat`
+        + (e.motiv === 'plan_dezactivat' ? ' (planul nu mai este oferit).' : ' (reînnoirea automată era oprită).'),
+      `Din ${zi(e.data_inceput)} folosești planul „${e.planNou}”, fără nicio plată. Contul și datele tale au rămas neschimbate.`,
+      'Poți trece oricând pe un plan plătit, din pagina abonamentului.',
+    ],
+    buton: 'Vezi planurile',
+    link: paginaAbonament(u),
+    nota: 'Nu s-a retras nicio sumă.',
+  }),
+});
+
+module.exports = {
+  contExistent, confirmareCont, resetareParola, schimbareEmail, emailSchimbat, anuntAprobat, anuntRespins, parolaSchimbata,
+  chitantaAbonament, reinnoireCurand, abonamentExpirat,
+};
