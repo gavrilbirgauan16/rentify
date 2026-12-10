@@ -45,6 +45,7 @@ Proiect PPAW - Bîrgăuan Gavril, grupa 3711a, USV.
 | `npm run date-demo -- <parola>` | datele demo (prisma/date-demo.js): planurile cu limitele lor, conturi, proprietăți, anunțuri; anunțurile de test sunt șterse logic. Idempotent, într-o singură tranzacție |
 | `npm run seteaza-parola -- <email> <parola>` | setează parola unui utilizator |
 | `npm run abonamente:verifica` | verifică acum abonamentele (reamintiri, reînnoiri, trecerea pe Gratuit), ca serverul la pornire și la 6 ore |
+| `npm run iis:instaleaza` / `iis:sterge` | (ca administrator) publică / scoate aplicația din IIS: proiect-mvc-demo.com și proiect-api-demo.com |
 | `npm run test-orm` | laboratorul 4: afișează date din bază prin accesori (aplicație consolă) |
 | `npm run test-orm-loading` | laboratorul 4: compară Eager loading și Lazy loading (numărul de interogări SQL) |
 
@@ -204,6 +205,31 @@ Panoul de administrare rămâne în EJS (MVC, randat pe server).
 - **Design:** sistem propriu în CSS3 (`client/src/stiluri/tema.css`): culorile, fonturile și formele sunt variabile;
   se adaptează după lățimea și înălțimea ferestrei; respectă setarea "reduce animațiile" a sistemului.
   Fonturile (Inter, Playfair Display) sunt în proiect, nu se încarcă de pe internet.
+
+## Publicare în IIS (`deploy/iis/`)
+
+IIS (serverul web din Windows) stă în fața aplicației ca **proxy invers**: primește cererile pe două domenii și le
+trimite serverului Node (`npm run server:porneste`, portul 3000). Aplicația nu se schimbă; IIS doar o publică.
+
+| Domeniu | Ce deschide |
+|---|---|
+| `http://proiect-mvc-demo.com` | site-ul: interfața React + panoul de administrare (MVC) |
+| `http://proiect-api-demo.com` | doar API-ul: `/anunturi` = `/api/anunturi`; paginile site-ului nu se pot deschide aici |
+
+1. Ca administrator: IIS pornit din Windows (Internet Information Services) + extensiile gratuite
+   [URL Rewrite](https://www.iis.net/downloads/microsoft/url-rewrite) și
+   [Application Request Routing](https://www.iis.net/downloads/microsoft/application-request-routing).
+2. Ca administrator, în fișierul `C:\Windows\System32\drivers\etc\hosts`: `127.0.0.1 proiect-mvc-demo.com` și
+   `127.0.0.1 proiect-api-demo.com` (numele duc la acest calculator).
+3. Ca administrator, în folderul proiectului: `npm run iis:instaleaza` – creează cele două site-uri (copiază
+   `deploy/iis/mvc|api/web.config` în `C:\inetpub\rentify`) și verifică la final ambele domenii. `npm run iis:sterge` le scoate.
+4. În `.env`: `ADRESA_PUBLICA="http://proiect-mvc-demo.com"` (linkurile din emailuri), apoi repornește serverul.
+
+- **Adresa vizitatorului:** aplicația are încredere doar într-un proxy de pe același calculator (`trust proxy`), deci
+  limitarea cererilor vede vizitatorul real, iar antetul `X-Forwarded-For` nu poate fi falsificat din afară.
+- **502 Bad Gateway** = IIS merge, dar serverul Node e oprit: `npm run server:porneste`.
+- Publicarea e pe HTTP (local); browserul poate avertiza o dată pe domeniu. Online se pune HTTPS (certificat gratuit).
+- Postman pe domeniul API: variabila `baseUrl` = `http://proiect-api-demo.com`.
 
 ## Structura
 
