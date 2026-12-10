@@ -11,16 +11,20 @@ const PlanViewModel = require('../models/PlanViewModel');
 const { calculeazaSchimbarea } = require('./schimbarePlan');
 const D = require('./date');
 const { PREFIXE } = require('./cache');
+const Evenimente = require('./evenimente');
+const { eGratuit, pretPerioada } = require('./reinnoire');
 
 const lei = AbonamentViewModel.lei;
 const ROLURI = ['proprietar', 'chirias']; // rolurile care au abonament
 
 class Abonament {
-  constructor({ abonamentAccessor, planAccessor, verificariPlan, cache, logger }) {
+  constructor({ abonamentAccessor, planAccessor, utilizatorAccessor, verificariPlan, cache, evenimente, logger }) {
     this.log = logger.child({ modul: 'abonament' });
     this.abonamente = abonamentAccessor;
     this.planuri = planAccessor;
     this.verificariPlan = verificariPlan;
+    this.utilizatori = utilizatorAccessor;
+    this.evenimente = evenimente; // chitanta pe email: serviciul doar publica plata, consumatorul trimite emailul
     this.cache = cache; // Singleton: aceeasi oferta de planuri pentru toate cererile (pana o schimba adminul)
   }
 
@@ -58,7 +62,36 @@ class Abonament {
       planuri: toatePlanurile.filter((p) => p.activ || (curent && p.id === curent.plan_id)).map(PlanViewModel.dinEntitate),
       limite,
       istoric: istoric.map(AbonamentViewModel.dinEntitate),
+      reinnoire: this.#reinnoire(curente[0], programate[0]),
     };
+  }
+
+  // Ce se intampla la finalul abonamentului curent (pentru comutatorul "Reinnoire automata" din pagina):
+  // { gratuit, activa, data (ziua reinnoirii), suma, plan_disponibil }. Null daca nu are abonament in curs sau daca
+  // are o schimbare programata (atunci pagina arata schimbarea, nu reinnoirea).
+  #reinnoire(a, programat) {
+    if (!a || programat) return null;
+    const plan = a.plan_abonament;
+    const data = D.adunaZile(D.dinDate(a.data_sfarsit), 1);
+    if (eGratuit(plan)) return { gratuit: true, activa: true, data, suma: 0, plan_disponibil: true };
+    return { gratuit: false, activa: a.reinnoire_automata && plan.activ, data, suma: pretPerioada(plan, a.perioada), plan_disponibil: plan.activ };
+  }
+
+  // Porneste / opreste reinnoirea automata a abonamentului curent. Intoarce { eroare } sau { reinnoire }.
+  // Oprita = la final trece pe planul Gratuit (servicii/reinnoire.js); o poate porni din nou oricand pana atunci.
+  async seteazaReinnoirea(u, activa) {
+    if (typeof activa !== 'boolean') return { eroare: 'Trimite „activa”: true sau false.' };
+    const azi = D.azi();
+    const [curente, programate] = await Promise.all([this.abonamente.getCurente([u.id], azi), this.abonamente.getProgramate(u.id, azi)]);
+    const a = curente[0];
+    if (!a) return { eroare: 'Nu ai un abonament în curs.' };
+    if (programate.length > 0) return { eroare: 'Ai deja o schimbare de plan programată. Renunță la ea dacă vrei să păstrezi planul actual.' };
+    if (eGratuit(a.plan_abonament)) return { eroare: 'Planul gratuit se reînnoiește mereu, fără nicio plată.' };
+    if (activa && !a.plan_abonament.activ) return { eroare: 'Planul tău nu mai este oferit, deci nu se poate reînnoi. Alege alt plan.' };
+
+    await this.abonamente.seteazaReinnoirea(a.id, activa);
+    this.log.info(activa ? 'Reinnoire automata pornita' : 'Reinnoire automata oprita', { utilizator: u.id, abonament: a.id });
+    return { reinnoire: this.#reinnoire({ ...a, reinnoire_automata: activa }, null) };
   }
 
   // Verifica planul si perioada alese si calculeaza schimbarea (nu schimba nimic).
@@ -125,7 +158,18 @@ class Abonament {
     this.log.info('Plan schimbat', {
       utilizator: u.id, rol: u.rol, plan: plan.id, perioada, tip: calcul.tip, platit: plata ? plata.suma : 0, credit: calcul.credit,
     });
+    if (plata) await this.#publicaPlata(u, { plan: plan.nume, perioada, suma: plata.suma, referinta, data_inceput: calcul.data_inceput, data_sfarsit: calcul.data_sfarsit });
     return { nou, plan, calcul, plata, mesaj };
+  }
+
+  // Chitanta: evenimentul de plata (consumatorul lui trimite emailul). Daca emailul nu pleaca, plata ramane
+  // valabila - magistrala de evenimente doar noteaza eroarea in log.
+  async #publicaPlata(u, plata) {
+    const om = await this.utilizatori.getPentruSesiune(u.id);
+    if (!om) return;
+    await this.evenimente.publica(Evenimente.PLATA_ABONAMENT, {
+      utilizator: { id: om.id, email: om.email, prenume: om.prenume, rol: om.rol.nume }, ...plata, motiv: 'schimbare',
+    });
   }
 
   // Renunta la schimbarea programata (inca neinceputa); platile ei se marcheaza rambursate. Intoarce cate s-au anulat.

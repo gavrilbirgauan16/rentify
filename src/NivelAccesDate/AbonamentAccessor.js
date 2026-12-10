@@ -6,7 +6,8 @@ const { catreDate } = require('../../servicii/date');
 // Ce aducem mereu impreuna cu un abonament: cine il are (fara parola!), ce plan si platile.
 const CU_DETALII = {
   utilizator: { select: { id: true, nume: true, prenume: true, email: true, rol: { select: { nume: true } } } },
-  plan_abonament: { select: { id: true, nume: true, pret_lunar: true, limita_plan: true } }, // pret_lunar: la schimbarea planului
+  // preturile si 'activ': la schimbarea planului si la reinnoirea automata (cat costa, se mai poate reinnoi?)
+  plan_abonament: { select: { id: true, nume: true, activ: true, pret_lunar: true, pret_anual: true, limita_plan: true } },
   plata_abonament: { orderBy: { data_platii: 'desc' } },
 };
 
@@ -156,6 +157,11 @@ class AbonamentAccessor {
       },
       orderBy: { id: 'asc' },
     });
+  }
+
+  // Porneste / opreste reinnoirea automata (comutatorul din "Abonamentul meu").
+  async seteazaReinnoirea(id, activa) {
+    return this.context.abonament.update({ where: { id }, data: { reinnoire_automata: activa } });
   }
 
   // Noteaza ca reamintirea a plecat - DOAR daca nu era deja notata. Intoarce true daca acum s-a notat
