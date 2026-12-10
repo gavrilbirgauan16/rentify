@@ -20,7 +20,9 @@ function loggerFals() {
 test('prima verificare dupa intarziere, apoi repetata; fiecare intr-un scope nou', async () => {
   const s = containerFals(async () => ({ verificate: 0 }));
   const p = pornestePlanificatorul({ container: s.container, logger: loggerFals(), intarziere: 5, interval: 20 });
-  await asteapta(60);
+  // Asteptam pana la 3 rulari (cel mult 2 secunde), NU un timp fix: cand toate testele ruleaza deodata,
+  // calculatorul e ocupat si cronometrele intarzie (cu 60 ms fixe testul pica uneori fara motiv).
+  for (const limita = Date.now() + 2000; s.rulari < 3 && Date.now() < limita;) await asteapta(5);
   p.opreste();
   assert.ok(s.rulari >= 3, `a rulat de ${s.rulari} ori`);
   assert.equal(s.scopuri, s.rulari);
