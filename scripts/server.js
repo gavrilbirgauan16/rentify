@@ -22,6 +22,8 @@ const config = require('../config'); // verifica .env (se opreste cu mesaj clar 
 
 const PORT = config.port;
 const ADRESA = `http://localhost:${PORT}`;
+// Adresa din browser: prin IIS (ADRESA_PUBLICA din .env, ex. http://proiect-mvc-demo.com) sau direct localhost.
+const ADRESA_LINKURI = config.adresaPublica || ADRESA;
 const DOSAR_JURNAL = path.join(RADACINA, 'logs');
 const JURNAL = path.join(DOSAR_JURNAL, 'server.log');
 const FISIER_PID = path.join(DOSAR_JURNAL, 'server.pid');
@@ -71,9 +73,10 @@ async function porneste() {
     detached: true,       // traieste mai departe si dupa ce scriptul acesta se termina
     windowsHide: true,    // fara fereastra
     stdio: ['ignore', iesire, iesire], // tot ce scrie serverul ajunge in logs/server.log
-    // Linkurile din emailuri trebuie sa duca la ACEST server (interfata e servita tot de el), nu la Vite (5173).
+    // Linkurile din emailuri trebuie sa duca la ACEST server (interfata e servita tot de el), nu la Vite (5173):
+    // direct (localhost:PORT) sau prin IIS, daca e setata ADRESA_PUBLICA.
     // Fara NODE_ENV=production: pe http://localhost, cookie-ul de sesiune "doar HTTPS" n-ar mai merge.
-    env: { ...process.env, APP_URL: ADRESA },
+    env: { ...process.env, APP_URL: ADRESA_LINKURI },
   });
   fs.writeFileSync(FISIER_PID, String(copil.pid));
   copil.unref();
@@ -84,6 +87,7 @@ async function porneste() {
       // Rezultatul se scrie si in jurnal: la pornirea automata nu exista o fereastra in care sa-l vezi.
       fs.appendFileSync(JURNAL, `Serverul raspunde la ${ADRESA} (proces ${copil.pid}). Logurile aplicatiei: logs/aplicatie-*.log\n`);
       console.log(`Serverul a pornit: ${ADRESA}  (jurnalul: logs/server.log)`);
+      if (ADRESA_LINKURI !== ADRESA) console.log(`Adresa publica (prin IIS), folosita si in emailuri: ${ADRESA_LINKURI}`);
       return;
     }
     if (!pidSalvat()) break; // procesul s-a oprit singur (ex. o eroare la pornire)

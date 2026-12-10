@@ -14,6 +14,8 @@
     "seteaza-parola": "node scripts/seteaza-parola.js",
     "date-demo": "node prisma/seed.js",
     "abonamente:verifica": "node scripts/verifica-abonamente.js",
+    "iis:instaleaza": "powershell -NoProfile -ExecutionPolicy Bypass -File deploy/iis/instaleaza.ps1",
+    "iis:sterge": "powershell -NoProfile -ExecutionPolicy Bypass -File deploy/iis/instaleaza.ps1 -Sterge",
     "test-orm": "node src/TestORM_CodeFirst/test.js",
     "test-orm-loading": "node src/TestORM_CodeFirst/loading.js",
     "server:porneste": "node scripts/server.js porneste",

@@ -43,9 +43,21 @@ const smtp = process.env.SMTP_HOST && !esteTest
 // Adresa publica a aplicatiei, folosita in linkurile din emailuri (fara "/" la final).
 const appUrl = (process.env.APP_URL || `http://localhost:${Number(process.env.PORT) || 3000}`).replace(/\/+$/, '');
 
+// Adresa la care se vede serverul pornit cu npm run server:porneste cand e publicat in spatele lui IIS
+// (ex. http://proiect-mvc-demo.com). Lipsa = http://localhost:<PORT>. Vezi deploy/iis/.
+const adresaPublica = (process.env.ADRESA_PUBLICA || '').replace(/\/+$/, '') || null;
+
+const esteProductie = process.env.NODE_ENV === 'production';
+
 module.exports = {
   port: Number(process.env.PORT) || 3000,
-  esteProductie: process.env.NODE_ENV === 'production',
+  esteProductie,
+  // Proxy-ul invers din fata aplicatiei (IIS pe calculator, nginx/Caddy pe un server). Express ia adresa reala a
+  // vizitatorului din antetul X-Forwarded-For DOAR daca cererea vine de la proxy-ul de incredere; de la oricine
+  // altcineva antetul e ignorat, deci nu poate fi falsificat. Pe server: proxy-ul HTTPS (un pas);
+  // pe calculator: un proxy de pe acelasi calculator (loopback = 127.0.0.1 / ::1).
+  trustProxy: esteProductie ? 1 : 'loopback',
+  adresaPublica,
   databaseUrl: obligatoriu('DATABASE_URL'),
   sessionSecret,
   durataSesiuneOre: 8,
