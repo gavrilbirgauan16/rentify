@@ -14,8 +14,9 @@ Proiect PPAW - Bîrgăuan Gavril, grupa 3711a, USV.
 | Panoul de administrare (randare pe server) | **EJS**, **HTML5**, **CSS3**, **Bootstrap** 5.3, JavaScript în browser |
 | Bază de date | **PostgreSQL**, **Prisma ORM** 7 (Code First, migrări) |
 | Securitate | helmet, express-rate-limit, CSRF, parole **scrypt**, sesiuni cu express-session + connect-pg-simple |
-| Alte librării | Awilix (Dependency Injection), Nodemailer (emailuri), Multer (imagini), morphism (DTO-uri API), dotenv |
+| Alte librării | Awilix (Dependency Injection), Nodemailer (emailuri), Multer (imagini), morphism (DTO-uri API), Winston (loguri), dotenv |
 | Calitate | ESLint, teste automate (`node:test`), CI cu **GitHub Actions**, Postman (API) |
+| Publicare | **IIS** ca proxy invers (URL Rewrite + Application Request Routing), Task Scheduler (pornire automată) |
 | Arhitectură | MVC + ViewModel, nivel de servicii (logica de business), nivel de acces la date (accesori), API REST, Dependency Injection, cache, evenimente |
 
 ## Instalare
@@ -27,7 +28,19 @@ Proiect PPAW - Bîrgăuan Gavril, grupa 3711a, USV.
    Pentru Gmail: verificarea în 2 pași + o „parolă de aplicație” (myaccount.google.com/apppasswords).
 3. Creează baza de date din migrări: `npx prisma migrate deploy`.
 4. (Opțional) Date demo: `npm run date-demo -- ParolaDemo123` (conturi pe example.com, toate cu parola dată, proprietăți și anunțuri în mai multe orașe; se poate rula de mai multe ori).
-5. Pune parole conturilor de test: `npm run seteaza-parola -- admin@rentify.test ParolaTa123`.
+5. Migrările creează contul de administrator `admin@rentify.test` fără o parolă folosibilă; i-o pui cu
+   `npm run seteaza-parola -- admin@rentify.test ParolaTa123`.
+6. Construiește interfața React: `npm run build --prefix client` (rezultatul, `client/dist/`, îl servește serverul).
+
+## Pornire
+
+| Cum | Comenzi | Adresa |
+|---|---|---|
+| În timpul lucrului | `npm run dev` + `npm run dev --prefix client` (două ferestre CMD) | http://localhost:5173 (React, cu repornire la fiecare salvare) |
+| Un singur server | `npm start` (după `npm run build --prefix client`) | http://localhost:3000: interfața React, adminul și API-ul |
+| În fundal, fără fereastră | `npm run server:porneste` / `server:opreste` / `server:stare` / `server:jurnal` | http://localhost:3000 |
+| Pornire automată la logare | `npm run server:automat` (o dată; `server:manual` o oprește) | ca mai sus, prin Task Scheduler |
+| Publicat în IIS | vezi [Publicare în IIS](#publicare-în-iis-deployiis) | http://proiect-mvc-demo.com și http://proiect-api-demo.com |
 
 ## Comenzi
 
@@ -37,6 +50,9 @@ Proiect PPAW - Bîrgăuan Gavril, grupa 3711a, USV.
 | `npm run dev` (în `client/`) | pornește interfața React la http://localhost:5173 (cu serverul pornit în altă fereastră) |
 | `npm run build` (în `client/`) | împachetează interfața React pentru publicare (în `client/dist/`) |
 | `npm start` | pornește aplicația (fără repornire automată) |
+| `npm run server:porneste` / `server:opreste` | pornește / oprește serverul în fundal, fără fereastră (jurnal în `logs/server.log`) |
+| `npm run server:stare` / `server:jurnal` | arată dacă serverul rulează / ultimele rânduri din jurnal |
+| `npm run server:automat` / `server:manual` | pornirea automată la logarea în Windows (Task Scheduler): activată / oprită |
 | `npm test` | rulează testele automate (fără bază de date) |
 | `npm run test:integrare` | testele API-ului pe baza separată `rentify_test` (setările în `.env.test`, după `.env.test.example`) |
 | `npm run lint` | verifică codul cu ESLint |
@@ -84,6 +100,30 @@ Totul trece prin email, ca într-o aplicație reală (emailuri trimise prin SMTP
   - **downgrade** - începe după ce se termină perioada plătită; se poate renunța la el, cu rambursare;
   - plata este **simulată** (nu se cer date de card); prețul se recalculează mereu pe server;
   - două plăți trimise deodată (dublu-click, două ferestre) nu trec amândouă: schimbarea blochează contul până se termină.
+
+## Zona chiriașului (`/chirias`)
+
+- **Căutarea** și **pagina anunțului** sunt publice; telefonul proprietarului îl vede doar un chiriaș conectat.
+- **Contactarea** = prima afișare a telefonului unui anunț într-o lună; o nouă afișare a aceluiași anunț în aceeași
+  lună nu mai consumă. Planul Gratuit are 5 contactări pe lună, Plus are nelimitat.
+- **Contactările mele**: anunțurile contactate luna aceasta (telefonul rămâne vizibil cât timp anunțul e public).
+- **Favoritele mele**: anunțurile salvate; unul scos de pe site rămâne în listă ca indisponibil, unul șters dispare.
+- **Abonamentul meu**: aceeași pagină ca la proprietar, cu planurile chiriașului.
+
+## Planuri și limite
+
+| Rol | Plan | Limite |
+|---|---|---|
+| Proprietar | Gratuit | 1 proprietate, 1 anunț activ |
+| Proprietar | Basic | 3 proprietăți, 3 anunțuri active |
+| Proprietar | Standard | 10 proprietăți, 10 anunțuri active |
+| Proprietar | Premium | nelimitat |
+| Chiriaș | Gratuit | 5 contactări pe lună |
+| Chiriaș | Plus | contactări nelimitate |
+
+- Prețurile, limitele și planurile active se schimbă din **admin → Planuri**; o limită lăsată goală înseamnă nelimitat.
+- Anunțurile „în așteptare” se numără la limită, ca cele active (altfel limita s-ar putea ocoli trimițând multe spre aprobare).
+- Planurile plătite includ chitanța pe email și reînnoirea automată (mai jos).
 
 ## Moderarea anunțurilor
 
@@ -167,9 +207,10 @@ iar interfața din browser folosește contul conectat (cookie de sesiune) și to
 | GET | `/api/proprietar/abonament/previzualizare?plan=&perioada=` | proprietar: cât costă schimbarea și de când (nu schimbă nimic) |
 | POST | `/api/proprietar/abonament/schimba` | proprietar: schimbă planul (`plan`, `perioada`), cu plată simulată; prețul îl calculează serverul; 409 dacă abonamentul s-a schimbat între timp |
 | DELETE | `/api/proprietar/abonament/programat` | proprietar: renunță la schimbarea programată (plata ei se rambursează) |
-| GET, POST, DELETE | `/api/abonament`, `/api/abonament/schimba`, `/api/abonament/programat` | proprietar sau chiriaș: aceleași operații, pentru planurile rolului lui; `GET` arată și ce se întâmplă la final (`reinnoire`) |
+| GET, POST, DELETE | `/api/abonament`, `/api/abonament/previzualizare`, `/api/abonament/schimba`, `/api/abonament/programat` | proprietar sau chiriaș: aceleași operații, pentru planurile rolului lui; `GET` arată și ce se întâmplă la final (`reinnoire`) |
 | PUT | `/api/abonament/reinnoire` | proprietar sau chiriaș: pornește / oprește reînnoirea automată (`{ "activa": true }`); 400 pe planul gratuit sau cu o schimbare programată |
 | GET | `/api/contactari` | chiriaș: câte contactări mai are luna asta |
+| GET | `/api/contactari/luna` | chiriaș: anunțurile contactate luna asta (cu telefonul, cât timp anunțul e public) |
 | POST | `/api/anunturi/:id/contact` | chiriaș: telefonul proprietarului (consumă o contactare din plan) |
 | GET, POST, DELETE | `/api/favorite`, `/api/favorite/:id` | chiriaș: favoritele |
 
@@ -184,6 +225,8 @@ Panoul de administrare rămâne în EJS (MVC, randat pe server).
 
 - **Pornire în timpul lucrului:** două ferestre CMD: `npm run dev` (serverul, portul 3000) și `npm run dev` în `client/` (portul 5173).
   Vite trimite cererile `/api` și `/uploads` către server (proxy), deci pentru browser totul vine de la aceeași adresă.
+- **Publicată:** `npm run build --prefix client` face fișierele finale (`client/dist/`), pe care le servește chiar serverul
+  Express (`middleware/interfataReact.js`): un singur server, o singură adresă, fără Vite.
 - **Autentificare:** aceeași sesiune ca paginile EJS (cookie httpOnly, pe care JavaScript nu îl poate citi) și tokenul CSRF
   în antetul `x-csrf-token`, gestionat de `client/src/api/client.js` (singurul loc care vorbește cu serverul).
 - **Contul:** „Ai uitat parola?”, resetarea și confirmarea din email, **Contul meu** (`/cont`: date, parolă, email);
@@ -198,10 +241,11 @@ Panoul de administrare rămâne în EJS (MVC, randat pe server).
 - **Zona proprietarului** (`/proprietar`, doar pentru proprietari): **Anunțurile mele** (listă cu limita din plan, adăugare,
   modificare, poze trase cu mouse-ul, publicare / retragere, ștergere cu confirmare) și **Proprietățile mele** (listă,
   adăugare, modificare, dezactivare / activare). Fiecare acțiune e o cerere către API-ul `/api/proprietar/...` (CRUD prin API).
-- **Abonamentul meu** (`/proprietar/abonament`): planul curent, cât a folosit din limite, planurile pentru proprietari
-  (lunar / anual), istoricul și renunțarea la o schimbare programată. „Alege” duce la pagina de confirmare
-  (`/proprietar/abonament/schimba?plan=…&perioada=…`): prețul, creditul și datele le calculează **serverul**;
-  la plată se trimit doar planul și perioada (plată simulată, fără date de card).
+- **Zona chiriașului** (`/chirias`, doar pentru chiriași): **Favoritele mele** și **Contactările mele**.
+- **Abonamentul meu** (`/proprietar/abonament` și `/chirias/abonament`, aceeași pagină): planul curent, cât a folosit din
+  limite, planurile rolului (lunar / anual), istoricul, comutatorul de reînnoire automată și renunțarea la o schimbare
+  programată. „Alege” duce la pagina de confirmare (`.../abonament/schimba?plan=…&perioada=…`): prețul, creditul și
+  datele le calculează **serverul**; la plată se trimit doar planul și perioada (plată simulată, fără date de card).
 - **Design:** sistem propriu în CSS3 (`client/src/stiluri/tema.css`): culorile, fonturile și formele sunt variabile;
   se adaptează după lățimea și înălțimea ferestrei; respectă setarea "reduce animațiile" a sistemului.
   Fonturile (Inter, Playfair Display) sunt în proiect, nu se încarcă de pe internet.
@@ -231,6 +275,17 @@ trimite serverului Node (`npm run server:porneste`, portul 3000). Aplicația nu 
 - Publicarea e pe HTTP (local); browserul poate avertiza o dată pe domeniu. Online se pune HTTPS (certificat gratuit).
 - Postman pe domeniul API: variabila `baseUrl` = `http://proiect-api-demo.com`.
 
+## Laboratoarele, în proiect
+
+| Laborator | Unde se vede |
+|---|---|
+| 4 – ORM, Eager / Lazy loading | `src/TestORM_CodeFirst/` (`npm run test-orm`, `npm run test-orm-loading`), migrările Code First din `prisma/` |
+| 7 – API REST | `/api/anunturi` cu cheie `x-api-key`, DTO-uri cu morphism (`models/api/`), colecția Postman din `docs/` |
+| 8 – Interfață peste API + publicare | interfața React din `client/`; publicarea în IIS (`deploy/iis/`) |
+| 9 – Ștergere fizică și logică | [Ștergerea datelor](#ștergerea-datelor) |
+| 10 – Servicii și Dependency Injection | `servicii/`, `infrastructura/container.js`, [Arhitectura](#arhitectura-servicii-dependency-injection-cache-evenimente) |
+| 11 – Cache și loguri | `servicii/cache.js`, `infrastructura/logger.js` (Winston) |
+
 ## Structura
 
 | Folder | Ce conține |
@@ -238,18 +293,23 @@ trimite serverului Node (`npm run server:porneste`, portul 3000). Aplicația nu 
 | `models/` | ViewModel-urile (validare, transformări pentru pagini); `models/api/` - DTO-urile pentru API |
 | `controllers/` | logica fiecărei pagini; `controllers/api/` - controllerele API |
 | `routes/` | adresele aplicației (`/admin/...` protejat, `/api/...` JSON) |
-| `views/` | paginile EJS (`views/admin/...` pentru administrator) |
+| `views/` | paginile EJS ale panoului de administrare (`views/admin/...`) și pagina de eroare |
+| `public/` | fișierele statice ale adminului (CSS-ul temei, fonturile, scripturile paginilor) |
 | `src/NivelAccesDate/` | accesorii: singurul loc care vorbește cu baza de date |
-| `middleware/` | autentificare, roluri, CSRF, încărcarea imaginilor, cheia API |
-| `servicii/` | nivelul de servicii (logica de business): câte un serviciu pe zonă (ex. `anunturiAdmin`, `abonamentProprietar`), plus parole (scrypt), emailuri, tokenuri, limite, filtre, jurnal, cache, evenimente; `servicii/consumatori/` - cine reacționează la evenimente |
+| `src/Repository_CodeFirst/` | contextul Prisma (conexiunea la baza de date) |
+| `src/TestORM_CodeFirst/` | aplicațiile consolă din laboratorul 4 (`npm run test-orm`, `test-orm-loading`) |
+| `middleware/` | autentificare, roluri, CSRF, limitarea cererilor, încărcarea imaginilor, cheia API, servirea interfeței React |
+| `servicii/` | nivelul de servicii (logica de business): câte un serviciu pe zonă (ex. `anunturiAdmin`, `abonament`, `reinnoiri`), plus parole (scrypt), emailuri, tokenuri, limite, filtre, jurnal, cache, evenimente; `servicii/consumatori/` - cine reacționează la evenimente |
 | `infrastructura/` | containerul de Dependency Injection (`container.js`), abonarea consumatorilor la evenimente (`consumatori.js`), logurile (`logger.js`) și planificatorul (`planificator.js`: ce face serverul singur) |
 | `utils/` | ajutoare pentru controllere (mesaje flash, întoarcerea la lista filtrată) |
 | `config/` | setările citite din `.env` |
-| `prisma/` | schema și migrările (Code First) |
-| `scripts/` | unelte: setarea parolei, backup |
+| `prisma/` | schema și migrările (Code First); datele demo (`date-demo.js`, `seed.js`) |
+| `scripts/` | unelte: serverul în fundal, setarea parolei, backup, verificarea abonamentelor, testele de integrare |
+| `deploy/iis/` | publicarea în IIS: regulile proxy-ului (`web.config`) și scriptul de instalare |
 | `test/` | teste automate (`node --test`); `test/integrare/` - testele API-ului cu baza de date |
 | `docs/` | colecția Postman |
 | `client/` | interfața React: `src/pagini/`, `src/componente/`, `src/api/` (clientul API), `src/sesiune/`, `src/stiluri/` |
+| `uploads/`, `logs/`, `backups/` | create la rulare (pozele încărcate, logurile, copiile bazei); nu intră în Git |
 
 ## Arhitectura: servicii, Dependency Injection, cache, evenimente
 
@@ -272,8 +332,16 @@ cerere HTTP → rută → controller (fabrică) → serviciu (logica) → acceso
   | **Transient** (de fiecare dată) | controllerele | construite din nou la fiecare cerere, ca în ASP.NET Core |
 
   Containerul e în modul `strict`: refuză un Singleton care ar depinde de un obiect Scoped (ar ține minte o cerere pentru totdeauna).
-- **Cache** (`servicii/cache.js`, Singleton): planurile proprietarului se citesc din baza de date cel mult o dată la
-  10 minute; când adminul schimbă un plan, cache-ul se golește imediat. Cache-ul e în memoria procesului.
+- **Cache** (`servicii/cache.js`, Singleton, în memoria procesului):
+  - **planurile** fiecărui rol: din baza de date cel mult o dată la 10 minute; golite imediat când adminul schimbă un plan;
+  - **anunțurile publice** (căutarea, pagina anunțului, API-ul cu cheie): 5 minute; golite la orice adăugare, modificare
+    sau ștergere de anunț ori proprietate (de admin sau de proprietar). Vizualizările se numără mereu în baza de date.
+  - Cereri simultane pentru aceeași cheie citesc baza o singură dată. Limită de știut: o schimbare făcută direct în
+    baza de date (nu prin aplicație) apare după expirare sau după repornirea serverului.
+- **Loguri** (`infrastructura/logger.js`, Winston): un fișier pe zi în `logs/aplicatie-AAAA-LL-ZZ.log`, păstrat 14 zile;
+  nivelul din `.env` (`LOG_LEVEL`: `error`, `warn`, `info`, `debug`). Fiecare serviciu scrie cu numele lui (`[abonament]`,
+  `[conturi]` ...). Erorile neprevăzute se scriu cu tot stack-ul. În loguri **nu** ajung parole, tokenuri sau emailuri
+  întregi (adresele sunt mascate). În teste logurile tac.
 - **Evenimente** (`servicii/evenimente.js`, pe `EventEmitter` din Node.js): când adminul aprobă sau respinge un anunț,
   serviciul **publică** `anunt.aprobat` / `anunt.respins`, fără să știe cine ascultă. Doi **consumatori independenți**
   (`servicii/consumatori/`): emailul către proprietar și jurnalul adminului. Dacă unul eșuează (ex. serverul de email),
