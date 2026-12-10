@@ -60,7 +60,8 @@ class Reinnoiri {
 
   // Aplica decizia pentru un abonament. Intoarce numele contorului de crescut (sau null daca nu s-a facut nimic).
   async #aplica(a, decizie, planGratuit) {
-    const utilizator = { id: a.utilizator.id, email: a.utilizator.email, prenume: a.utilizator.prenume };
+    // rolul: emailul trimite la pagina potrivita (/chirias/abonament sau /proprietar/abonament)
+    const utilizator = { id: a.utilizator.id, email: a.utilizator.email, prenume: a.utilizator.prenume, rol: a.utilizator.rol.nume };
 
     if (decizie.actiune === 'reaminteste') {
       if (!(await this.abonamente.marcheazaReamintirea(a.id))) return null; // a trimis-o deja alta verificare

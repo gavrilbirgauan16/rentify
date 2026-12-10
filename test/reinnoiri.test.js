@@ -45,7 +45,7 @@ test('reamintirea: se noteaza in baza, apoi pleaca evenimentul cu data si suma',
   assert.equal(r.reamintiri, 1);
   assert.deepEqual(facute.reamintiri, [10]);
   assert.deepEqual(publicate, [[Evenimente.REINNOIRE_CURAND, {
-    utilizator: { id: 7, email: 'ana@exemplu.ro', prenume: 'Ana' }, tip: 'reinnoire', dataReinnoirii: '2027-01-16', plan: 'Plus', suma: 20, perioada: 'lunar',
+    utilizator: { id: 7, email: 'ana@exemplu.ro', prenume: 'Ana', rol: 'chirias' }, tip: 'reinnoire', dataReinnoirii: '2027-01-16', plan: 'Plus', suma: 20, perioada: 'lunar',
   }]]);
 });
 
@@ -68,7 +68,7 @@ test('reinnoirea: abonament nou cu plata simulata, apoi evenimentul de plata (pe
   const [nume, date] = publicate[0];
   assert.equal(nume, Evenimente.PLATA_ABONAMENT);
   assert.deepEqual({ ...date, referinta: 'x' }, {
-    utilizator: { id: 7, email: 'ana@exemplu.ro', prenume: 'Ana' }, plan: 'Plus', perioada: 'lunar', suma: 20, referinta: 'x',
+    utilizator: { id: 7, email: 'ana@exemplu.ro', prenume: 'Ana', rol: 'chirias' }, plan: 'Plus', perioada: 'lunar', suma: 20, referinta: 'x',
     data_inceput: '2027-01-16', data_sfarsit: '2027-02-15', motiv: 'reinnoire',
   });
 });
@@ -92,7 +92,7 @@ test('reinnoirea oprita: trece pe Gratuit si pleaca evenimentul "expirat"', asyn
   assert.equal(facute.reinnoiri[0].abonamentNou.plan_id, 4);
   assert.equal(facute.reinnoiri[0].plata, null);
   assert.deepEqual(publicate, [[Evenimente.ABONAMENT_EXPIRAT, {
-    utilizator: { id: 7, email: 'ana@exemplu.ro', prenume: 'Ana' }, planVechi: 'Plus', planNou: 'Gratuit', motiv: 'oprita', data_inceput: '2027-01-16',
+    utilizator: { id: 7, email: 'ana@exemplu.ro', prenume: 'Ana', rol: 'chirias' }, planVechi: 'Plus', planNou: 'Gratuit', motiv: 'oprita', data_inceput: '2027-01-16',
   }]]);
 });
 
