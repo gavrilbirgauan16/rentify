@@ -43,6 +43,7 @@ Proiect PPAW - Bîrgăuan Gavril, grupa 3711a, USV.
 | `npm run verifica` | lint + teste (de rulat înainte de commit) |
 | `npm run backup` | copie a bazei de date în `backups/` (de făcut înainte de orice migrare) |
 | `npm run seteaza-parola -- <email> <parola>` | setează parola unui utilizator |
+| `npm run abonamente:verifica` | verifică acum abonamentele (reamintiri, reînnoiri, trecerea pe Gratuit), ca serverul la pornire și la 6 ore |
 | `npm run test-orm` | laboratorul 4: afișează date din bază prin accesori (aplicație consolă) |
 | `npm run test-orm-loading` | laboratorul 4: compară Eager loading și Lazy loading (numărul de interogări SQL) |
 
@@ -99,6 +100,23 @@ Totul trece prin email, ca într-o aplicație reală (emailuri trimise prin SMTP
   (dacă proprietarul o schimbă între timp, aprobarea se oprește).
 - Regulile sunt verificate și în baza de date (CHECK): stările permise și motivul obligatoriu la respingere.
 
+## Abonamente: reînnoirea automată
+
+Ca la un serviciu cu abonament real (plata e **simulată**: nu se cer și nu se trimit date de card):
+
+- După fiecare plată, utilizatorul primește **chitanța pe email** (plan, perioadă, sumă, referință).
+- Planurile plătite se **reînnoiesc automat** la finalul perioadei, la prețul de atunci; cu **7 zile înainte** pleacă un email
+  de reamintire. Comutatorul „Reînnoire automată” din „Abonamentul meu” o oprește: la final trece pe planul **Gratuit**.
+- Planul gratuit se reînnoiește mereu, fără plată. Dacă adminul dezactivează un plan, abonații lui trec pe Gratuit la final.
+- O schimbare de plan programată (un plan mai mic, de la finalul perioadei) are prioritate față de reînnoire.
+- **Serverul verifică singur** abonamentele (`infrastructura/planificator.js`): la ~10 secunde după pornire și apoi la fiecare
+  6 ore. Dacă laptopul a stat închis, recuperează la pornire: noul abonament începe în ziua în care trebuia (fără goluri),
+  iar dacă a trecut o perioadă întreagă, începe azi (o singură plată, nu mai multe).
+- Verificarea e **sigură la repetare**: reamintirea se notează în baza de date înainte de email, iar reînnoirea se face
+  într-o tranzacție care blochează utilizatorul și verifică că abonamentul e tot ultimul. Două verificări simultane nu
+  plătesc și nu trimit nimic de două ori (`test/integrare/reinnoire.test.js`).
+- Regulile sunt într-o funcție pură, testată caz cu caz (`servicii/reinnoire.js`, `test/reinnoire.test.js`).
+
 ## Ștergerea datelor
 
 | Fel | Ce înseamnă | Unde |
@@ -147,6 +165,8 @@ iar interfața din browser folosește contul conectat (cookie de sesiune) și to
 | GET | `/api/proprietar/abonament/previzualizare?plan=&perioada=` | proprietar: cât costă schimbarea și de când (nu schimbă nimic) |
 | POST | `/api/proprietar/abonament/schimba` | proprietar: schimbă planul (`plan`, `perioada`), cu plată simulată; prețul îl calculează serverul; 409 dacă abonamentul s-a schimbat între timp |
 | DELETE | `/api/proprietar/abonament/programat` | proprietar: renunță la schimbarea programată (plata ei se rambursează) |
+| GET, POST, DELETE | `/api/abonament`, `/api/abonament/schimba`, `/api/abonament/programat` | proprietar sau chiriaș: aceleași operații, pentru planurile rolului lui; `GET` arată și ce se întâmplă la final (`reinnoire`) |
+| PUT | `/api/abonament/reinnoire` | proprietar sau chiriaș: pornește / oprește reînnoirea automată (`{ "activa": true }`); 400 pe planul gratuit sau cu o schimbare programată |
 | GET | `/api/contactari` | chiriaș: câte contactări mai are luna asta |
 | POST | `/api/anunturi/:id/contact` | chiriaș: telefonul proprietarului (consumă o contactare din plan) |
 | GET, POST, DELETE | `/api/favorite`, `/api/favorite/:id` | chiriaș: favoritele |
@@ -195,7 +215,7 @@ Panoul de administrare rămâne în EJS (MVC, randat pe server).
 | `src/NivelAccesDate/` | accesorii: singurul loc care vorbește cu baza de date |
 | `middleware/` | autentificare, roluri, CSRF, încărcarea imaginilor, cheia API |
 | `servicii/` | nivelul de servicii (logica de business): câte un serviciu pe zonă (ex. `anunturiAdmin`, `abonamentProprietar`), plus parole (scrypt), emailuri, tokenuri, limite, filtre, jurnal, cache, evenimente; `servicii/consumatori/` - cine reacționează la evenimente |
-| `infrastructura/` | containerul de Dependency Injection (`container.js`) și abonarea consumatorilor la evenimente (`consumatori.js`) |
+| `infrastructura/` | containerul de Dependency Injection (`container.js`), abonarea consumatorilor la evenimente (`consumatori.js`), logurile (`logger.js`) și planificatorul (`planificator.js`: ce face serverul singur) |
 | `utils/` | ajutoare pentru controllere (mesaje flash, întoarcerea la lista filtrată) |
 | `config/` | setările citite din `.env` |
 | `prisma/` | schema și migrările (Code First) |
@@ -231,6 +251,9 @@ cerere HTTP → rută → controller (fabrică) → serviciu (logica) → acceso
   serviciul **publică** `anunt.aprobat` / `anunt.respins`, fără să știe cine ascultă. Doi **consumatori independenți**
   (`servicii/consumatori/`): emailul către proprietar și jurnalul adminului. Dacă unul eșuează (ex. serverul de email),
   celălalt rulează oricum, iar aprobarea rămâne valabilă. Un consumator nou se adaugă doar în `infrastructura/consumatori.js`.
+  La fel la abonamente: plata, reînnoirea și reamintirea publică `abonament.plata`, `abonament.reinnoire_curand`,
+  `abonament.expirat`, iar emailurile le trimite consumatorul `email-abonament`; la conturi, `cont.parola_schimbata`
+  are alerta de securitate pe email.
 
 ## Securitate
 

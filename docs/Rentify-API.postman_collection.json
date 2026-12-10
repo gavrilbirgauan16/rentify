@@ -1531,6 +1531,120 @@
           }
         },
         {
+          "name": "Opreste reinnoirea automata (la final trece pe Gratuit; 400 pe planul gratuit sau cu o schimbare programata)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 (oprita) sau 400 (cu explicatie)', () => pm.expect(pm.response.code).to.be.oneOf([200, 400]));",
+                  "if (pm.response.code === 200) pm.test('reinnoirea e oprita', () => pm.expect(pm.response.json().reinnoire.activa).to.eql(false));",
+                  "else pm.test('eroarea explica de ce', () => pm.expect(pm.response.json().eroare).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/abonament/reinnoire",
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"activa\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Porneste din nou reinnoirea automata",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 (pornita) sau 400 (cu explicatie)', () => pm.expect(pm.response.code).to.be.oneOf([200, 400]));",
+                  "if (pm.response.code === 200) pm.test('reinnoirea e pornita, cu data si suma', () => { const r = pm.response.json().reinnoire; pm.expect(r.activa).to.eql(true); pm.expect(r.data).to.match(/^\\d{4}-\\d{2}-\\d{2}$/); pm.expect(r.suma).to.be.a('number'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/abonament/reinnoire",
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"activa\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Reinnoire cu valoare gresita (asteptat 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/abonament/reinnoire",
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"activa\": \"nu\"\n}"
+            }
+          }
+        },
+        {
           "name": "Anuleaza schimbarea programata (204; daca nu e niciuna: 404)",
           "event": [
             {
