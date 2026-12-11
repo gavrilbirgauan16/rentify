@@ -5,7 +5,7 @@
 // La orice cerere care SCHIMBA ceva (POST, PUT, DELETE) il trimitem in antetul x-csrf-token. Un site strain
 // nu-l poate citi, deci nu poate trimite cereri "in numele nostru".
 
-// Adresa paginilor facute pe server (EJS): panoul adminului, schimbarea parolei temporare, linkurile din email.
+// Adresa serverului, pentru singurele pagini care nu sunt in React: panoul adminului (EJS, MVC).
 // In timpul lucrului React e pe portul 5173, iar serverul pe 3000; publicate, sunt pe aceeasi adresa.
 // (Cookie-ul de sesiune merge pe ambele: browserul nu tine cont de port la cookie-uri.)
 export const ADRESA_SERVER = import.meta.env.DEV ? 'http://localhost:3000' : '';
