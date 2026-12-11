@@ -43,11 +43,7 @@ function conditie(f) {
   if (f.q) where.OR = F.contineText(['titlu', 'descriere', 'proprietate.oras', 'proprietate.zona'], f.q);
   if (f.oras) proprietate.oras = { equals: f.oras, mode: 'insensitive' };
   if (f.tip) where.tip = f.tip;
-  if (f.pret_min !== '' || f.pret_max !== '') {
-    where.pret = {};
-    if (f.pret_min !== '') where.pret.gte = f.pret_min;
-    if (f.pret_max !== '') where.pret.lte = f.pret_max;
-  }
+  if (f.pret_min !== '' || f.pret_max !== '') where.pret = F.interval(f.pret_min, f.pret_max);
   if (f.camere_min) proprietate.nr_camere = { gte: f.camere_min };
   if (f.persoane) proprietate.max_locatari = { gte: f.persoane };
   return where;
