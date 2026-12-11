@@ -23,12 +23,6 @@ class FavoritAccessor {
     });
   }
 
-  // Id-urile anunturilor favorite (ca pagina de cautare sa arate inima plina / goala).
-  async getIdAnunturi(utilizatorId) {
-    const randuri = await this.context.favorit.findMany({ where: { utilizator_id: utilizatorId, anunt: NESTERS }, select: { anunt_id: true } });
-    return randuri.map((r) => r.anunt_id);
-  }
-
   // Adauga la favorite. Daca era deja, nu e eroare (regula @@unique din baza ar refuza dublura; skipDuplicates o ignora).
   async adauga(utilizatorId, anuntId) {
     const r = await this.context.favorit.createMany({ data: [{ utilizator_id: utilizatorId, anunt_id: anuntId }], skipDuplicates: true });

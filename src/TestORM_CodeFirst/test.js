@@ -5,6 +5,8 @@ const { container } = require('../../infrastructura/container');
 const scop = container.createScope();
 
 const utilizatori = scop.resolve('utilizatorAccessor');
+const proprietati = scop.resolve('proprietateAccessor');
+const anunturi = scop.resolve('anuntAccessor');
 
 async function main() {
   console.log('=== Toti utilizatorii ===');
@@ -15,6 +17,17 @@ async function main() {
   console.log('\n=== Chiriasii ===');
   for (const u of await utilizatori.getByRol('chirias')) {
     console.log(`- ${u.prenume} ${u.nume}`);
+  }
+
+  // Interogarile din accesori de la laboratorul 3, acum pe baza creata prin Code First.
+  console.log('\n=== Proprietati libere in Suceava ===');
+  for (const p of await proprietati.getLibereInOras('Suceava')) {
+    console.log(`- ${p.denumire}, ${p.suprafata_mp ?? '?'} mp`);
+  }
+
+  console.log('\n=== Inchirieri intre 1000 si 2500 lei ===');
+  for (const a of await anunturi.getInchirieriIntrePreturi(1000, 2500)) {
+    console.log(`- ${a.titlu}: ${a.pret} ${a.moneda}`);
   }
 
   console.log('\n=== Vizionari programate (modelul nou) ===');
