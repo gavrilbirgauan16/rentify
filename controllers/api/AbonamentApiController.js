@@ -1,5 +1,5 @@
 // API-ul "Abonamentul meu" (proprietarul sau chiriasul conectat). Aceleasi reguli ca paginile (servicii/abonament.js).
-// Adresele: /api/abonament/... (orice rol cu abonament) si, pentru compatibilitate, /api/proprietar/abonament/...
+// Adresele: /api/abonament/... - aceleasi pentru orice rol cu abonament (proprietar sau chirias).
 // Din cerere se citesc DOAR planul si perioada: pretul, creditul si datele le calculeaza serverul, de fiecare data.
 // Plata e SIMULATA (proiect de facultate): nu se trimit si nu se cer date de card.
 

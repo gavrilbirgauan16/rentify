@@ -1450,7 +1450,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/proprietar/abonament"
+            "url": "{{baseUrl}}/abonament"
           }
         },
         {
@@ -1470,7 +1470,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/proprietar/abonament/previzualizare?plan={{idPlan}}&perioada=lunar"
+            "url": "{{baseUrl}}/abonament/previzualizare?plan={{idPlan}}&perioada=lunar"
           }
         },
         {
@@ -1489,7 +1489,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/proprietar/abonament/previzualizare?plan={{idPlan}}&perioada=saptamanal"
+            "url": "{{baseUrl}}/abonament/previzualizare?plan={{idPlan}}&perioada=saptamanal"
           }
         },
         {
@@ -1518,7 +1518,7 @@
                 "value": "{{csrfToken}}"
               }
             ],
-            "url": "{{baseUrl}}/proprietar/abonament/schimba",
+            "url": "{{baseUrl}}/abonament/schimba",
             "body": {
               "mode": "raw",
               "options": {
@@ -1665,7 +1665,7 @@
                 "value": "{{csrfToken}}"
               }
             ],
-            "url": "{{baseUrl}}/proprietar/abonament/programat"
+            "url": "{{baseUrl}}/abonament/programat"
           }
         },
         {

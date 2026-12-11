@@ -113,11 +113,6 @@ router.get('/abonament/previzualizare', cuAbonament, actiune(AbonamentApiControl
 router.post('/abonament/schimba', cuAbonament, limitaPlati, actiune(AbonamentApiController, 'schimba'));
 router.delete('/abonament/programat', cuAbonament, actiune(AbonamentApiController, 'anuleazaProgramat'));
 router.put('/abonament/reinnoire', cuAbonament, actiune(AbonamentApiController, 'reinnoire')); // reinnoirea automata: da / nu
-// Adresele vechi, doar pentru proprietar (raman pentru clientii existenti: Postman, testele de integrare).
-router.get('/proprietar/abonament', doarProprietar, actiune(AbonamentApiController, 'situatie'));
-router.get('/proprietar/abonament/previzualizare', doarProprietar, actiune(AbonamentApiController, 'previzualizare'));
-router.post('/proprietar/abonament/schimba', doarProprietar, limitaPlati, actiune(AbonamentApiController, 'schimba'));
-router.delete('/proprietar/abonament/programat', doarProprietar, actiune(AbonamentApiController, 'anuleazaProgramat'));
 
 // Orice alta adresa din /api: raspuns JSON, nu pagina HTML.
 router.use((req, res) => res.status(404).json({ eroare: 'Adresa API nu există.' }));
