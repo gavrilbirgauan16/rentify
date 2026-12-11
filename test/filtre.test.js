@@ -62,3 +62,11 @@ test('numerele scrise romaneste: punctul separa miile, virgula e zecimala', () =
   assert.equal(numarRomanesc('2.5'), 2.5); // punct urmat de mai putin de 3 cifre = zecimal
   assert.equal(numarRomanesc(' 1 500 '), 1500); // spatii intre cifre
 });
+
+test('interval: doar capetele completate; nimic completat -> undefined', () => {
+  assert.deepStrictEqual(F.interval(500, 1500), { gte: 500, lte: 1500 });
+  assert.deepStrictEqual(F.interval(500, ''), { gte: 500 });
+  assert.deepStrictEqual(F.interval('', 1500), { lte: 1500 });
+  assert.strictEqual(F.interval('', ''), undefined);
+  assert.deepStrictEqual(F.interval(0, ''), { gte: 0 }); // 0 e o valoare, nu "lipsa"
+});

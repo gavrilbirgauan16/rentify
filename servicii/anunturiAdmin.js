@@ -34,11 +34,7 @@ function conditie(f) {
   if (f.tip) where.tip = f.tip;
   if (f.stare) where.stare = f.stare;
   if (f.proprietate) where.proprietate_id = f.proprietate;
-  if (f.pret_min !== '' || f.pret_max !== '') {
-    where.pret = {};
-    if (f.pret_min !== '') where.pret.gte = f.pret_min;
-    if (f.pret_max !== '') where.pret.lte = f.pret_max;
-  }
+  if (f.pret_min !== '' || f.pret_max !== '') where.pret = F.interval(f.pret_min, f.pret_max);
   if (f.promovat) where.promovat = f.promovat === 'da';
   if (f.oras) prop.oras = { equals: f.oras, mode: 'insensitive' };
   if (f.proprietar) prop.proprietar_id = f.proprietar;

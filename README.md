@@ -203,11 +203,10 @@ iar interfața din browser folosește contul conectat (cookie de sesiune) și to
 | POST | `/api/proprietar/anunturi/:id/publica`, `.../retrage` | proprietar: trimite spre aprobare (sau republică direct) / scoate de pe site |
 | DELETE | `/api/proprietar/anunturi/:id` | proprietar: ștergere logică (204; apoi anunțul nu mai există pentru API: 404) |
 | POST, DELETE | `/api/proprietar/anunturi/:id/imagini`, `.../imagini/:idImagine` | proprietar: pozele (multipart, câmpul `imagini`, maxim 6, verificate după conținut) |
-| GET | `/api/proprietar/abonament` | proprietar: abonamentul curent, schimbarea programată, limitele folosite, planurile, istoricul |
-| GET | `/api/proprietar/abonament/previzualizare?plan=&perioada=` | proprietar: cât costă schimbarea și de când (nu schimbă nimic) |
-| POST | `/api/proprietar/abonament/schimba` | proprietar: schimbă planul (`plan`, `perioada`), cu plată simulată; prețul îl calculează serverul; 409 dacă abonamentul s-a schimbat între timp |
-| DELETE | `/api/proprietar/abonament/programat` | proprietar: renunță la schimbarea programată (plata ei se rambursează) |
-| GET, POST, DELETE | `/api/abonament`, `/api/abonament/previzualizare`, `/api/abonament/schimba`, `/api/abonament/programat` | proprietar sau chiriaș: aceleași operații, pentru planurile rolului lui; `GET` arată și ce se întâmplă la final (`reinnoire`) |
+| GET | `/api/abonament` | proprietar sau chiriaș: abonamentul curent, schimbarea programată, limitele folosite, planurile rolului, istoricul și ce se întâmplă la final (`reinnoire`) |
+| GET | `/api/abonament/previzualizare?plan=&perioada=` | cât costă schimbarea și de când (nu schimbă nimic) |
+| POST | `/api/abonament/schimba` | schimbă planul (`plan`, `perioada`), cu plată simulată; prețul îl calculează serverul; 400 pentru un plan al altui rol; 409 dacă abonamentul s-a schimbat între timp |
+| DELETE | `/api/abonament/programat` | renunță la schimbarea programată (plata ei se rambursează) |
 | PUT | `/api/abonament/reinnoire` | proprietar sau chiriaș: pornește / oprește reînnoirea automată (`{ "activa": true }`); 400 pe planul gratuit sau cu o schimbare programată |
 | GET | `/api/contactari` | chiriaș: câte contactări mai are luna asta |
 | GET | `/api/contactari/luna` | chiriaș: anunțurile contactate luna asta (cu telefonul, cât timp anunțul e public) |

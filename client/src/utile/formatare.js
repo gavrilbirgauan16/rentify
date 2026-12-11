@@ -19,8 +19,7 @@ export function dataAfisata(text) {
   return new Date(an, luna - 1, zi).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-// Abonamentul: perioadele si starile (aceleasi coduri ca pe server, in models/AbonamentViewModel.js).
-export const PERIOADE = { lunar: 'lunar', anual: 'anual' };
+// Abonamentul: starile (aceleasi coduri ca pe server, in models/AbonamentViewModel.js).
 export const STARI_ABONAMENT = {
   platit: { text: 'Activ, plătit', clasa: 'insigna-activ' },
   neplatit: { text: 'Neplătit', clasa: 'insigna-respins' },

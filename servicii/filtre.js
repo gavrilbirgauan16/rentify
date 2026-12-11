@@ -107,4 +107,11 @@ const contineText = (campuri, text) => campuri.map((camp) => {
   return parti.reduceRight((interior, parte) => ({ [parte]: interior }), { contains: text, mode: 'insensitive' });
 });
 
-module.exports = { citesteFiltre, areFiltre, paginare, paginareLista, adresa, pentruPagina, contineText, numarRomanesc };
+// Un interval "de la ... pana la ..." (ex. pretul) pentru Prisma: { gte, lte } doar cu capetele completate;
+// undefined daca lipsesc amandoua (Prisma ignora atunci conditia).
+function interval(minim, maxim) {
+  if (minim === '' && maxim === '') return undefined;
+  return { ...(minim !== '' && { gte: minim }), ...(maxim !== '' && { lte: maxim }) };
+}
+
+module.exports = { citesteFiltre, areFiltre, paginare, paginareLista, adresa, pentruPagina, contineText, numarRomanesc, interval };

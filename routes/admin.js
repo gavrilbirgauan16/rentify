@@ -20,8 +20,7 @@ router.use(cereAutentificare, cereRol('admin'), cereParolaNoua); // + parola tem
 router.use((req, res, next) => { res.locals.adresaCurenta = req.originalUrl; next(); });
 
 // Cate anunturi asteapta aprobarea: apare ca numar langa "Anunturi" in meniu, pe orice pagina de admin.
-// O interogare COUNT pe fiecare pagina de admin: rapida la numarul de anunturi de acum. Daca tabelul creste mult,
-// se adauga un index pe anunt.stare (notat pentru mai tarziu).
+// O interogare COUNT pe fiecare pagina de admin; ramane rapida si la multe anunturi datorita indexului pe anunt.stare.
 router.use(async (req, res, next) => {
   res.locals.anunturiDeAprobat = await req.container.cradle.panouAdmin.deAprobat(); // serviciul, din containerul cererii
   next();
