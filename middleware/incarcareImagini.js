@@ -59,6 +59,9 @@ function stergeFisiere(caiWeb) {
 
 const caiWebDin = (fisiere) => fisiere.map((f) => `/uploads/anunturi/${f.filename}`);
 
+// Imaginile primite in cerere, in forma pentru baza de date (folosita de admin si de API-ul proprietarului).
+const imaginiIncarcate = (req) => req.files.map((f) => ({ nume: f.originalname, cale: `/uploads/anunturi/${f.filename}` }));
+
 // Middleware-ul folosit in rute, inaintea actiunilor create si edit.
 function incarcaImagini(req, res, next) {
   incarcare(req, res, (eroare) => {
@@ -82,7 +85,7 @@ function incarcaImagini(req, res, next) {
   });
 }
 
-// Regula numarului de imagini, fara legatura cu cererea (folosita de pagini si de API).
+// Regula numarului de imagini, fara legatura cu cererea (folosita de admin si de API).
 //   eroareIncarcare: mesajul de la incarcare (fisier prea mare, tip gresit) sau null
 //   numarNoi: cate imagini noi s-au primit; numarRamase: cate raman din cele existente
 //   alteErori: true daca formularul are si alte erori (atunci imaginile alese trebuie selectate din nou)
@@ -95,4 +98,4 @@ function eroareImagini({ eroareIncarcare = null, numarNoi = 0, numarRamase = 0, 
   return null;
 }
 
-module.exports = { incarcaImagini, stergeFisiere, eroareImagini, MAX_IMAGINI, MAX_MB };
+module.exports = { incarcaImagini, imaginiIncarcate, stergeFisiere, eroareImagini, MAX_IMAGINI, MAX_MB };

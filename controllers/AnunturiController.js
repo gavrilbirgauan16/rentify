@@ -2,7 +2,7 @@
 // moderarea (Aproba / Respinge) si Restaureaza (stergerea logica).
 // Logica e in serviciul anunturiAdmin (primit prin injectie, laboratorul 10); aici doar cererea, mesajele si pagina.
 const AnuntViewModel = require('../models/AnuntViewModel');
-const { stergeFisiere, MAX_IMAGINI, MAX_MB } = require('../middleware/incarcareImagini');
+const { imaginiIncarcate, stergeFisiere, MAX_IMAGINI, MAX_MB } = require('../middleware/incarcareImagini');
 const { SORTARI } = require('../servicii/anunturiAdmin');
 const { citesteId, negasit, mesajFlash, adresaInapoi } = require('../utils/http');
 const F = require('../servicii/filtre');
@@ -45,11 +45,6 @@ function dateFormular(proprietati, stareActuala = null) {
     maxMb: MAX_MB,
     proprietati,
   };
-}
-
-// Imaginile primite de la formular, in forma pentru baza de date.
-function imaginiIncarcate(req) {
-  return req.files.map((f) => ({ nume: f.originalname, cale: `/uploads/anunturi/${f.filename}` }));
 }
 
 // Id-urile imaginilor bifate la "Sterge" (pot veni ca text sau ca lista).
@@ -202,6 +197,3 @@ function AnunturiController({ anunturiAdmin: serviciu }) {
 }
 
 module.exports = AnunturiController;
-// Ajutoare pentru imaginile din cerere, folosite si de zona proprietarului (pagini si API).
-module.exports.imaginiIncarcate = imaginiIncarcate;
-module.exports.imaginiDeSters = imaginiDeSters;

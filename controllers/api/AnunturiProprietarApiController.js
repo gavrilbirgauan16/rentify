@@ -1,36 +1,22 @@
-// API-ul "Anunturile mele" (proprietarul conectat). Aceleasi reguli ca paginile (servicii/anunturiProprietar.js):
+// API-ul "Anunturile mele" (proprietarul conectat). Regulile sunt in servicii/anunturiProprietar.js:
 // doar anunturile si proprietatile lui (altfel 404 / 400), "promovat" ignorat, limita din plan, moderarea.
-// Pozele se adauga / sterg prin adrese separate (vezi mai jos, pasul cu imaginile).
-const { catreDto, dinBody } = require('../../models/api/AnuntDto');
-const { citesteId } = require('../../utils/http');
-const { imaginiIncarcate } = require('../AnunturiController');
+// Pozele se adauga / sterg prin adrese separate (adaugaImagini / stergeImagine, mai jos).
+const { catreDtoProprietar, dinBody } = require('../../models/api/AnuntDto');
+const { catreLimitaCuPlan } = require('../../models/api/LimitaDto');
+const { imaginiIncarcate } = require('../../middleware/incarcareImagini');
+const { citesteId, corp } = require('../../utils/http');
 
-const corp = (req) => (req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {});
 const negasit = (res) => res.status(404).json({ eroare: 'Anunțul nu există printre anunțurile tale.' });
 
 // Dependency Injection (laboratorul 10): controllerul e o "fabrica" - la fiecare cerere, containerul o apeleaza
 // cu serviciul de care are nevoie (primit prin parametru, nu creat aici) si primeste inapoi actiunile.
 module.exports = function AnunturiProprietarApiController({ anunturiProprietar: serviciu }) {
-  // Ce vede proprietarul despre anuntul LUI: tot ce vede un vizitator + starea, motivul respingerii, aprobarea
-  // si id-ul fiecarei poze (ca sa o poata sterge).
-  function catreDtoProprietar(entitate, imagini = []) {
-    return {
-      ...catreDto(entitate, imagini),
-      stare: entitate.stare,
-      motiv_respingere: entitate.motiv_respingere ?? null,
-      aprobat: Boolean(entitate.aprobat_la),
-      imagini: imagini.map((f) => ({ id: f.id, url: f.cale })),
-    };
-  }
-
-  const catreLimita = (l) => ({ plan: l.plan, folosite: l.folosit, maxim: l.maxim, poate_adauga: l.poateAdauga });
-
   // GET /api/proprietar/anunturi - anunturile lui + limita din plan (active + in asteptare)
   async function lista(req, res) {
     const r = await serviciu.lista(res.locals.utilizator.id);
     res.json({
       anunturi: r.anunturi.map(({ entitate, imagini }) => catreDtoProprietar(entitate, imagini)),
-      limita: catreLimita(r.limita),
+      limita: catreLimitaCuPlan(r.limita),
       mesaj_limita: r.textLimita,
       are_proprietati_active: r.areProprietatiActive,
     });
