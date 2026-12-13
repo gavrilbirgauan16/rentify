@@ -1,5 +1,5 @@
 // Regulile conturilor: inregistrarea, confirmarea emailului, parola uitata. Scrise O SINGURA DATA si folosite
-// de paginile EJS, de API (interfata React) si de admin (retrimiterea linkurilor).
+// de API (interfata React) si de admin (retrimiterea linkurilor).
 // Regula comuna: raspunsurile publice NU spun daca o adresa de email are cont (diferenta e doar in emailul trimis).
 // Dependintele (accesorii, tokenurile) vin prin constructor, de la containerul DI (laboratorul 10).
 const ContViewModel = require('../models/ContViewModel');

@@ -1,7 +1,8 @@
 // API-ul pentru conturi (interfata React): inregistrare, confirmarea emailului, parola uitata, resetare.
-// Aceleasi reguli ca paginile (servicii/conturi.js + validarea din ContViewModel).
+// Regulile sunt in servicii/conturi.js, validarea in ContViewModel.
 // Raspunsurile publice NU spun daca o adresa are cont: aceeasi structura si acelasi mesaj, oricare ar fi adresa.
 const ContViewModel = require('../../models/ContViewModel');
+const { corp } = require('../../utils/http');
 
 // 202 Accepted = "am primit cererea" (rezultatul vine pe email, nu in raspuns).
 const MESAJ_INREGISTRARE = 'Dacă datele sunt corecte, ai primit un email cu linkul de confirmare. Verifică și folderul Spam.';
@@ -9,14 +10,12 @@ const MESAJ_RETRIMITERE = 'Dacă există un cont neconfirmat cu această adresă
 const MESAJ_PAROLA_UITATA = 'Dacă există un cont cu această adresă, am trimis un link pentru alegerea unei parole noi (valabil o oră).';
 const LINK_INVALID = 'Linkul a expirat, a fost deja folosit sau a fost înlocuit de unul mai nou. Cere un link nou.';
 
-const corp = (req) => (req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {});
-
 // Linkurile cu token nu se pastreaza in cache (nici raspunsurile lor).
 const faraCache = (res) => res.set('Cache-Control', 'no-store');
 
 // Dependency Injection (laboratorul 10): controllerul e o "fabrica" - la fiecare cerere, containerul o apeleaza
 // cu serviciul de care are nevoie (primit prin parametru, nu creat aici) si primeste inapoi actiunile.
-module.exports = function ConturiApiController({ conturi: conturi }) {
+module.exports = function ConturiApiController({ conturi }) {
   // POST /api/auth/inregistrare
   // { rol: "chirias"|"proprietar", prenume, nume, email, telefon, oras, parola, confirmare, termeni: true }
   async function inregistrare(req, res) {

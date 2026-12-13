@@ -26,4 +26,11 @@ function adresaInapoi(req, sectiune) {
   return buna ? a : sectiune;
 }
 
-module.exports = { citesteId, negasit, mesajFlash, adresaInapoi };
+// true doar pentru un obiect JSON { ... } (nu lista, nu text, nu null).
+const esteObiect = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+// Continutul (Body) unei cereri catre API, mereu un obiect: daca lipseste sau e altceva (o lista, text), intoarce {}.
+// Asa validarea raspunde cu "camp obligatoriu" (400), in loc ca programul sa se opreasca cu o eroare (500).
+const corp = (req) => (esteObiect(req.body) ? req.body : {});
+
+module.exports = { citesteId, negasit, mesajFlash, adresaInapoi, esteObiect, corp };

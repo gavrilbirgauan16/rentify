@@ -6,15 +6,12 @@
 //   PUT  /api/anunturi/:id   - modifica tot anuntul (Put), cere cheia API
 const { catreDto, catreListaDto, dinBody } = require('../../models/api/AnuntDto');
 const { areCheie } = require('../../middleware/cheieApi');
-const { citesteId } = require('../../utils/http');
+const { citesteId, esteObiect } = require('../../utils/http');
 const { citesteCautarea } = require('../../servicii/cautareAnunturi');
 
 const negasit = (res) => res.status(404).json({ eroare: 'Anunțul nu există.' });
 const bodyGresit = (res) => res.status(400).json({ eroare: 'Trimite un obiect JSON în Body.' });
 const dateInvalide = (res, erori) => res.status(400).json({ eroare: 'Date invalide.', erori });
-
-// Body-ul trebuie sa fie un obiect JSON (nu o lista, nu text).
-const bodyValid = (body) => body !== null && typeof body === 'object' && !Array.isArray(body);
 
 module.exports = function AnunturiApiController({ anunturiPublice: serviciu }) {
   // GET /api/anunturi
@@ -45,7 +42,7 @@ module.exports = function AnunturiApiController({ anunturiPublice: serviciu }) {
 
   // POST /api/anunturi - raspunde 201 Created cu anuntul nou si adresa lui (antetul Location)
   async function post(req, res) {
-    if (!bodyValid(req.body)) return bodyGresit(res);
+    if (!esteObiect(req.body)) return bodyGresit(res);
     const r = await serviciu.adauga(dinBody(req.body));
     if (r.erori) return dateInvalide(res, r.erori);
     res.status(201).location(`/api/anunturi/${r.anunt.id}`).json(catreDto(r.anunt));
@@ -57,7 +54,7 @@ module.exports = function AnunturiApiController({ anunturiPublice: serviciu }) {
     const id = citesteId(req);
     if (!id) return negasit(res);
     // Intai 404 (anuntul nu exista), apoi 400 (Body gresit) - ca inainte.
-    if (!bodyValid(req.body)) return (await serviciu.unul(id)) ? bodyGresit(res) : negasit(res);
+    if (!esteObiect(req.body)) return (await serviciu.unul(id)) ? bodyGresit(res) : negasit(res);
     const r = await serviciu.inlocuieste(id, dinBody(req.body));
     if (r.negasit) return negasit(res);
     if (r.erori) return dateInvalide(res, r.erori);
