@@ -3,6 +3,7 @@
 // Chiriasul e MEREU cel conectat (id-ul vine din sesiune, niciodata din cerere).
 // Dependintele (accesorii, verificarile de plan) vin prin constructor, de la containerul DI.
 const { decide } = require('./contactari');
+const { estePublic } = require('./moderare');
 const D = require('./date');
 
 class Chirias {
@@ -28,7 +29,7 @@ class Chirias {
       this.contactari.getDeLa(chiriasId, D.inceputLuna(D.azi())),
     ]);
     const lista = randuri.map(({ creat_la, anunt: a }) => {
-      const public_ = a.stare === 'activ' && !a.sters_la && a.proprietate.stare !== 'inactiv';
+      const public_ = estePublic(a);
       return {
         contactat_la: creat_la,
         anunt: { id: a.id, titlu: a.titlu, pret: a.pret, moneda: a.moneda, tip: a.tip, oras: a.proprietate.oras, zona: a.proprietate.zona },
@@ -62,11 +63,11 @@ class Chirias {
     return { proprietar, situatie, consumat: decizie.consuma, ramase: decizie.ramase };
   }
 
-  // Favoritele chiriasului, cu imaginile anunturilor (o singura interogare pentru toate imaginile).
+  // Favoritele chiriasului (cu "disponibil": anuntul mai e pe site sau nu), cu imaginile anunturilor (o singura interogare pentru toate imaginile).
   async listaFavorite(chiriasId) {
     const randuri = await this.favorite.getAleUtilizatorului(chiriasId);
     const imagini = await this.anunturi.getImagini(randuri.map((f) => f.anunt_id));
-    return { randuri, imagini };
+    return { randuri: randuri.map((f) => ({ ...f, disponibil: estePublic(f.anunt) })), imagini };
   }
 
   // Adauga la favorite doar un anunt public. Intoarce { negasit } | { nou: true / false (era deja) }.

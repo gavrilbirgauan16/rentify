@@ -4,21 +4,17 @@
 //
 // Dependency Injection (laboratorul 10): controllerul e o "fabrica" - containerul o apeleaza la fiecare cerere
 // cu dependintele ei (aici serviciul "chirias") si primeste inapoi actiunile.
-const { catreListaDto } = require('../../models/api/AnuntDto');
+const { catreListaDtoFavorite } = require('../../models/api/AnuntDto');
+const { catreContactari } = require('../../models/api/LimitaDto');
 const { citesteId } = require('../../utils/http');
 
 const negasit = (res) => res.status(404).json({ eroare: 'Anunțul nu există.' });
 const idUtilizator = (res) => res.locals.utilizator.id;
 
-// Situatia contactarilor din luna curenta, pentru interfata: { plan, folosite, maxim, ramase } (maxim/ramase null = nelimitat).
-const catreSituatie = (s) => ({
-  plan: s.plan, folosite: s.folosit, maxim: s.maxim, ramase: s.maxim === null ? null : Math.max(0, s.maxim - s.folosit),
-});
-
 module.exports = function ChiriasApiController({ chirias }) {
   // GET /api/contactari - cate contactari mai are luna asta (ca butonul "Suna" sa arate ce urmeaza)
   async function situatie(req, res) {
-    res.json(catreSituatie(await chirias.situatieContactari(idUtilizator(res))));
+    res.json(catreContactari(await chirias.situatieContactari(idUtilizator(res))));
   }
 
   // GET /api/contactari/luna - "Contactarile mele": situatia din plan + anunturile contactate luna aceasta.
@@ -26,7 +22,7 @@ module.exports = function ChiriasApiController({ chirias }) {
   async function contactariLuna(req, res) {
     const { situatie: s, lista } = await chirias.contactariLuna(idUtilizator(res));
     res.json({
-      ...catreSituatie(s),
+      ...catreContactari(s),
       lista: lista.map((c) => ({ ...c, contactat_la: c.contactat_la.toISOString(), anunt: { ...c.anunt, pret: Number(c.anunt.pret) } })),
     });
   }
@@ -41,7 +37,7 @@ module.exports = function ChiriasApiController({ chirias }) {
       const eroare = s.plan
         ? `Ai folosit toate cele ${s.maxim} contactări incluse luna aceasta în planul „${s.plan}”. Treci la un plan mai mare sau revino luna viitoare.`
         : 'Nu ai un abonament în curs, așa că nu poți contacta proprietari.';
-      return res.status(403).json({ eroare, contactari: catreSituatie(s) });
+      return res.status(403).json({ eroare, contactari: catreContactari(s) });
     }
     res.json({
       telefon: r.proprietar.telefon,
@@ -53,12 +49,7 @@ module.exports = function ChiriasApiController({ chirias }) {
   // GET /api/favorite - anunturile salvate (si cele care intre timp nu mai sunt publice, marcate "disponibil: false")
   async function listaFavorite(req, res) {
     const { randuri, imagini } = await chirias.listaFavorite(idUtilizator(res));
-    const dto = catreListaDto(randuri.map((f) => f.anunt), imagini);
-    res.json(dto.map((a, i) => ({
-      ...a,
-      adaugat_la: randuri[i].creat_la.toISOString(),
-      disponibil: randuri[i].anunt.stare === 'activ' && randuri[i].anunt.proprietate.stare !== 'inactiv',
-    })));
+    res.json(catreListaDtoFavorite(randuri, imagini));
   }
 
   // POST /api/favorite/:id - adauga anuntul la favorite (doar un anunt public). 201 = adaugat acum, 200 = era deja.

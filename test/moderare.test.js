@@ -71,3 +71,11 @@ test('motivul respingerii: obligatoriu, 5-300 de caractere, fara spatii in plus'
   assert.ok(M.valideazaMotiv('x'.repeat(301)).eroare);
   assert.deepEqual(M.valideazaMotiv('  Lipsesc   pozele  '), { motiv: 'Lipsesc pozele', eroare: null });
 });
+
+test('anuntul e public doar daca e activ, nesters si pe o proprietate care nu e inactiva', () => {
+  const bun = { stare: 'activ', sters_la: null, proprietate: { stare: 'disponibil' } };
+  assert.equal(M.estePublic(bun), true);
+  assert.equal(M.estePublic({ ...bun, stare: 'in_asteptare' }), false);
+  assert.equal(M.estePublic({ ...bun, sters_la: new Date() }), false);
+  assert.equal(M.estePublic({ ...bun, proprietate: { stare: 'inactiv' } }), false);
+});
