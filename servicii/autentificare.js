@@ -1,4 +1,4 @@
-// Regulile conectarii, scrise O SINGURA DATA si folosite si de pagina de login (EJS), si de API (React).
+// Regulile conectarii, scrise O SINGURA DATA si folosite de API (pagina de intrare din React, pentru toate rolurile).
 // Accesorul vine prin constructor, de la containerul DI (laboratorul 10).
 const { hashParola, verificaParola } = require('./parole');
 

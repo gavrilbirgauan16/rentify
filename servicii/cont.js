@@ -1,5 +1,5 @@
 // Regulile contului unui utilizator conectat: profilul, schimbarea parolei si a emailului. Scrise O SINGURA DATA,
-// folosite de paginile "Contul meu" (EJS) si de API (interfata React).
+// folosite de API (pagina "Contul meu" din interfata React).
 // Dependintele (accesorul, tokenurile) vin prin constructor, de la containerul DI (laboratorul 10).
 const ContViewModel = require('../models/ContViewModel');
 const { hashParola, verificaParola, verificaReguliParola } = require('./parole');

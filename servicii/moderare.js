@@ -59,6 +59,10 @@ const ocupaLoc = (stare) => STARI_PUBLICATE.includes(stare);
 // Trebuie verificata limita? Doar cand anuntul TRECE dintr-o stare care nu ocupa loc intr-una care ocupa.
 const verificaLimita = (stareNoua, stareVeche = null) => ocupaLoc(stareNoua) && !ocupaLoc(stareVeche);
 
+// Anuntul se vede pe site? (activ, nesters, pe o proprietate care nu e inactiva) - aceeasi regula ca filtrul PUBLIC
+// din AnuntAccessor, pentru un anunt deja citit din baza (cu proprietatea lui).
+const estePublic = (anunt) => anunt.stare === 'activ' && !anunt.sters_la && anunt.proprietate.stare !== 'inactiv';
+
 // Motivul respingerii: obligatoriu, intre 5 si 300 de caractere. Intoarce { motiv, eroare }.
 function valideazaMotiv(text) {
   const motiv = String(text ?? '').trim().replace(/\s+/g, ' ');
@@ -68,5 +72,5 @@ function valideazaMotiv(text) {
 }
 
 module.exports = {
-  STARI_PUBLICATE, CAMPURI_CONTINUT, continutSchimbat, amprentaContinut, stareLaSalvare, stareLaActivare, ocupaLoc, verificaLimita, valideazaMotiv,
+  STARI_PUBLICATE, CAMPURI_CONTINUT, continutSchimbat, amprentaContinut, stareLaSalvare, stareLaActivare, ocupaLoc, verificaLimita, estePublic, valideazaMotiv,
 };

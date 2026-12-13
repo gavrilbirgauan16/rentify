@@ -1,5 +1,5 @@
 // Regulile pentru "Anunturile mele" (zona proprietarului), scrise O SINGURA DATA si folosite
-// de paginile EJS si de API (interfata React). La fiecare actiune:
+// de API (interfata React). La fiecare actiune:
 //   1. Doar anunturile LUI (anuntul e al lui daca proprietatea anuntului e a lui) -> altfel { negasit: true }.
 //   2. Doar proprietatile LUI, active (altfel ar putea publica un anunt pe casa altcuiva).
 //   3. "Promovat" nu se alege de aici (functie platita): la anunt nou e false, la modificare ramane cum era.

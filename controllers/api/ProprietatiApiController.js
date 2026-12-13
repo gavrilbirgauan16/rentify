@@ -1,33 +1,10 @@
-// API-ul "Proprietatile mele" (proprietarul conectat). Aceleasi reguli ca paginile (servicii/proprietatiProprietar.js):
+// API-ul "Proprietatile mele" (proprietarul conectat). Regulile sunt in servicii/proprietatiProprietar.js:
 // doar proprietatile lui (altfel 404), proprietarul din sesiune, limita din plan (403 cu explicatia).
-const { citesteId } = require('../../utils/http');
-
-const corp = (req) => (req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {});
-
-// JSON -> campurile formularului: in JSON balconul vine true / false, formularul trimite "on".
-// proprietar_id NU se citeste niciodata din cerere (il pune serviciul, din sesiune).
-const dinJson = (b) => ({ ...b, are_balcon: b.are_balcon === true ? 'on' : '', proprietar_id: undefined });
+const { catreDto, dinJson } = require('../../models/api/ProprietateDto');
+const { catreLimitaCuPlan } = require('../../models/api/LimitaDto');
+const { citesteId, corp } = require('../../utils/http');
 
 const negasita = (res) => res.status(404).json({ eroare: 'Proprietatea nu există printre proprietățile tale.' });
-
-// Ce vede proprietarul despre o proprietate a lui.
-const catreDto = (p) => ({
-  id: p.id,
-  denumire: p.denumire,
-  tip: p.tip,
-  judet: p.judet,
-  oras: p.oras,
-  zona: p.zona ?? null,
-  nr_camere: p.nr_camere,
-  suprafata_mp: p.suprafata_mp === null || p.suprafata_mp === undefined ? null : Number(p.suprafata_mp),
-  max_locatari: p.max_locatari,
-  are_balcon: p.are_balcon,
-  stare: p.stare,
-  ...(p._count ? { anunturi_active: p._count.anunt } : {}),
-});
-
-// Situatia limitei din plan, pentru interfata.
-const catreLimita = (l) => ({ plan: l.plan, folosite: l.folosit, maxim: l.maxim, poate_adauga: l.poateAdauga });
 
 // Dependency Injection (laboratorul 10): controllerul e o "fabrica" - la fiecare cerere, containerul o apeleaza
 // cu serviciul de care are nevoie (primit prin parametru, nu creat aici) si primeste inapoi actiunile.
@@ -35,7 +12,7 @@ module.exports = function ProprietatiApiController({ proprietatiProprietar: serv
   // GET /api/proprietar/proprietati - lista lui + limita din plan
   async function lista(req, res) {
     const r = await serviciu.lista(res.locals.utilizator.id);
-    res.json({ proprietati: r.proprietati.map(catreDto), limita: catreLimita(r.limita), mesaj_limita: r.limita.poateAdauga ? null : r.textLimita });
+    res.json({ proprietati: r.proprietati.map(catreDto), limita: catreLimitaCuPlan(r.limita), mesaj_limita: r.limita.poateAdauga ? null : r.textLimita });
   }
 
   // GET /api/proprietar/proprietati/:id

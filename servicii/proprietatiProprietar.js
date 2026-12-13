@@ -1,9 +1,9 @@
 // Regulile pentru "Proprietatile mele" (zona proprietarului), scrise O SINGURA DATA si folosite
-// de paginile EJS si de API (interfata React). Trei reguli de securitate, la fiecare actiune:
+// de API (interfata React). Trei reguli de securitate, la fiecare actiune:
 //   1. Proprietarul vede si schimba DOAR proprietatile lui (cautare dupa id + proprietar -> altfel "negasita").
 //   2. proprietar_id vine mereu din sesiune, niciodata din cerere (nu poate "darui" o proprietate altcuiva).
 //   3. Limita din plan BLOCHEAZA adaugarea si reactivarea.
-// Fiecare metoda intoarce un rezultat; cine o apeleaza decide cum il arata (pagina sau JSON):
+// Fiecare metoda intoarce un rezultat; cine o apeleaza decide cum il arata (aici, API-ul: JSON si codul HTTP):
 //   { negasita: true } | { blocat: 'textul limitei' } | { model, erori } | rezultatul reusit.
 // Dependintele (accesorul, verificarile de plan) vin prin constructor, de la containerul DI.
 const ProprietateViewModel = require('../models/ProprietateViewModel');

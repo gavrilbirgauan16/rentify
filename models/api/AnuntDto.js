@@ -75,7 +75,21 @@ function catreListaDto(entitati, imagini = []) {
   return morphism(schemaIesire, surse);
 }
 
+// Ce vede proprietarul despre anuntul LUI: tot ce vede un vizitator + starea, motivul respingerii, aprobarea
+// si id-ul fiecarei poze (ca sa o poata sterge).
+const catreDtoProprietar = (entitate, imagini = []) => ({
+  ...catreDto(entitate, imagini),
+  stare: entitate.stare,
+  motiv_respingere: entitate.motiv_respingere ?? null,
+  aprobat: Boolean(entitate.aprobat_la),
+  imagini: imagini.map((f) => ({ id: f.id, url: f.cale })),
+});
+
+// Favoritele chiriasului: anuntul + cand a fost salvat si daca mai e pe site (calculat in servicii/chirias.js).
+const catreListaDtoFavorite = (randuri, imagini = []) => catreListaDto(randuri.map((f) => f.anunt), imagini)
+  .map((a, i) => ({ ...a, adaugat_la: randuri[i].creat_la.toISOString(), disponibil: randuri[i].disponibil }));
+
 // Body JSON -> obiect "ca de la formular"
 const dinBody = (body) => morphism(schemaIntrare, body);
 
-module.exports = { catreDto, catreListaDto, dinBody, CAMPURI_INTRARE };
+module.exports = { catreDto, catreListaDto, catreDtoProprietar, catreListaDtoFavorite, dinBody, CAMPURI_INTRARE };
