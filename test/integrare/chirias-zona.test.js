@@ -37,6 +37,7 @@ test('abonamentul chiriasului: Gratuit, limita de contactari, doar planurile chi
   assert.equal(r.status, 200);
   assert.equal(r.date.curent.plan, 'Gratuit');
   assert.deepEqual(r.date.limite, { contactari: { folosite: 0, maxim: 5, poate_adauga: true } });
+  assert.ok(r.date.planuri.every((p) => Object.keys(p.limite).join() === 'max_contactari_luna'));
   const id = r.date.planuri.map((p) => p.id);
   assert.ok(id.includes(planChirias.id));
   assert.ok(!id.includes(planProprietar.id), 'planurile proprietarilor nu apar la chirias');
@@ -48,6 +49,7 @@ test('chiriasul trece pe un plan platit: upgrade cu plata simulata, limita noua 
   assert.equal(p.status, 200);
   assert.equal(p.date.tip, 'upgrade');
   assert.equal(p.date.de_plata, 30);
+  assert.deepEqual(p.date.plan.limite, { max_contactari_luna: 20 }); // limitele rolului lui, nu ale proprietarului
   const s = await b.post('/api/abonament/schimba', { plan: planChirias.id, perioada: 'lunar', pret: 0 }); // "pret" e ignorat
   assert.equal(s.status, 201);
   assert.equal(s.date.plata.suma, 30);

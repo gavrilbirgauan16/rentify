@@ -54,7 +54,7 @@ Proiect PPAW - Bîrgăuan Gavril, grupa 3711a, USV.
 | `npm run server:stare` / `server:jurnal` | arată dacă serverul rulează / ultimele rânduri din jurnal |
 | `npm run server:automat` / `server:manual` | pornirea automată la logarea în Windows (Task Scheduler): activată / oprită |
 | `npm test` | rulează testele automate (fără bază de date) |
-| `npm run test:integrare` | testele API-ului pe baza separată `rentify_test` (setările în `.env.test`, după `.env.test.example`) |
+| `npm run test:integrare` | testele API-ului și ale adminului pe baza separată `rentify_test` (setările în `.env.test`, după `.env.test.example`) |
 | `npm run lint` | verifică codul cu ESLint |
 | `npm run verifica` | lint + teste (de rulat înainte de commit) |
 | `npm run backup` | copie a bazei de date în `backups/` (de făcut înainte de orice migrare) |
@@ -290,7 +290,7 @@ trimite serverului Node (`npm run server:porneste`, portul 3000). Aplicația nu 
 | Folder | Ce conține |
 |---|---|
 | `models/` | ViewModel-urile (validare, transformări pentru pagini); `models/api/` - DTO-urile pentru API |
-| `controllers/` | logica fiecărei pagini; `controllers/api/` - controllerele API |
+| `controllers/` | controllerele adminului (MVC): citesc cererea, cheamă serviciul, aleg pagina; `controllers/api/` - controllerele API (JSON) |
 | `routes/` | adresele aplicației (`/admin/...` protejat, `/api/...` JSON) |
 | `views/` | paginile EJS ale panoului de administrare (`views/admin/...`) și pagina de eroare |
 | `public/` | fișierele statice ale adminului (CSS-ul temei, fonturile, scripturile paginilor) |
@@ -318,8 +318,8 @@ cerere HTTP → rută → controller (fabrică) → serviciu (logica) → acceso
 ```
 
 - **Nivelul de servicii** (`servicii/`): toată logica de business (regulile planurilor, moderarea, schimbarea abonamentului,
-  conturile). Controllerele doar citesc cererea, cheamă serviciul și aleg răspunsul (pagină EJS sau JSON). Aceleași
-  servicii sunt folosite și de paginile EJS, și de API (React).
+  conturile). Controllerele doar citesc cererea, cheamă serviciul și aleg răspunsul (pagină EJS sau JSON). Regulile
+  sunt scrise o singură dată, în servicii; adminul (EJS) și API-ul (React) împart accesorii și validarea din ViewModel-uri.
 - **Dependency Injection** cu **Awilix** (`infrastructura/container.js`): nicio clasă nu-și mai creează singură
   dependențele (fără `new XAccessor()`); le primește prin constructor, după nume. Fiecare cerere HTTP are propriul
   „scope” (`req.container`). Duratele de viață (verificate în `test/durateViata.test.js`):
