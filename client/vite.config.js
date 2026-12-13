@@ -14,7 +14,7 @@ export default defineConfig({
     strictPort: true, // daca portul e ocupat, oprim (nu sarim pe alt port, ca adresa sa fie mereu aceeasi)
     // Proxy: cererile catre /api si /uploads (pozele) merg la serverul Express (implicit portul 3000).
     // Pentru browser totul vine de la aceeasi adresa (localhost:5173), deci cookie-ul de sesiune
-    // si tokenul CSRF merg exact ca in paginile EJS - fara CORS si fara setari in plus pe server.
+    // si tokenul CSRF merg exact ca la serverul unic (Express) - fara CORS si fara setari in plus pe server.
     proxy: {
       '/api': SERVER,
       '/uploads': SERVER,
