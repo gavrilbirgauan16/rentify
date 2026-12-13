@@ -1,4 +1,4 @@
-// Regulile pentru "Abonamentul meu" (proprietar SAU chirias), scrise O SINGURA DATA si folosite de pagini si de API.
+// Regulile pentru "Abonamentul meu" (proprietar SAU chirias), scrise O SINGURA DATA si folosite de API.
 // Fiecare rol isi alege DOAR planurile rolului lui; difera doar limitele afisate:
 //   proprietar - proprietati active si anunturi publicate;   chirias - contactari de proprietari luna aceasta.
 // Metodele primesc utilizatorul conectat: u = { id, rol } (din sesiune, niciodata din cerere).

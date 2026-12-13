@@ -1,56 +1,11 @@
-// API-ul "Abonamentul meu" (proprietarul sau chiriasul conectat). Aceleasi reguli ca paginile (servicii/abonament.js).
+// API-ul "Abonamentul meu" (proprietarul sau chiriasul conectat). Regulile sunt in servicii/abonament.js.
 // Adresele: /api/abonament/... - aceleasi pentru orice rol cu abonament (proprietar sau chirias).
 // Din cerere se citesc DOAR planul si perioada: pretul, creditul si datele le calculeaza serverul, de fiecare data.
 // Plata e SIMULATA (proiect de facultate): nu se trimit si nu se cer date de card.
 
-const corp = (req) => (req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {});
-
-// Un abonament, cum il vede proprietarul. Sumele sunt numere (lei); "stare" e calculata (platit, programat, expirat...).
-const catreDtoAbonament = (a) => ({
-  id: a.id,
-  plan_id: a.plan_id,
-  plan: a.plan_nume,
-  perioada: a.perioada,
-  data_inceput: a.data_inceput,
-  data_sfarsit: a.data_sfarsit,
-  pret: Number(a.pret), // platit cash
-  credit_aplicat: Number(a.credit_aplicat), // adus dintr-un upgrade
-  valoare: Number(a.pret) + Number(a.credit_aplicat),
-  total_platit: a.totalPlatit,
-  stare: a.stareCod(),
-  reinnoire_automata: a.reinnoire_automata,
-  plati: a.plati.map((p) => ({ suma: p.suma, metoda: p.metoda, stare: p.stare, data_platii: p.data_platii, referinta: p.referinta })),
-});
-
-// Un plan, cu ce include (textele de pe carduri) si limitele brute (null = nelimitat).
-const catreDtoPlan = (p) => ({
-  id: p.id,
-  nume: p.nume,
-  descriere: p.descriere || null,
-  pret_lunar: Number(p.pret_lunar),
-  pret_anual: Number(p.pret_anual),
-  gratuit: p.esteGratuit,
-  recomandat: p.recomandat,
-  activ: p.activ,
-  limite: {
-    max_proprietati: p.limite.max_proprietati ? Number(p.limite.max_proprietati) : null,
-    max_anunturi_active: p.limite.max_anunturi_active ? Number(p.limite.max_anunturi_active) : null,
-  },
-  caracteristici: p.caracteristici,
-});
-
-const catreLimita = (l) => ({ folosite: l.folosit, maxim: l.maxim, poate_adauga: l.poateAdauga });
-
-// Rezultatul calculului (previzualizare sau dupa plata).
-const catreDtoCalcul = (c, perioada) => ({
-  tip: c.tip, // nou | upgrade (azi, cu credit) | downgrade (dupa finalul perioadei actuale)
-  perioada,
-  pret_intreg: c.pretIntreg,
-  credit: c.credit,
-  de_plata: c.dePlata,
-  data_inceput: c.data_inceput,
-  data_sfarsit: c.data_sfarsit,
-});
+const { catreDtoAbonament, catreDtoPlan, catreDtoCalcul } = require('../../models/api/AbonamentDto');
+const { catreLimita } = require('../../models/api/LimitaDto');
+const { corp } = require('../../utils/http');
 
 // Dependency Injection (laboratorul 10): controllerul e o "fabrica" - la fiecare cerere, containerul o apeleaza
 // cu serviciul de care are nevoie (primit prin parametru, nu creat aici) si primeste inapoi actiunile.
