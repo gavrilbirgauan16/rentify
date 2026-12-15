@@ -13,7 +13,7 @@ const ANA = { id: 7, email: 'ana@exemplu.ro', prenume: 'Ana', rol: 'chirias' };
 async function trimise(t, eveniment, date) {
   const lista = [];
   t.mock.method(posta, 'trimite', async (m) => { lista.push(m); return true; });
-  await emailAbonament.la[eveniment](date);
+  await emailAbonament.la[eveniment](date, container.createScope()); // fara RabbitMQ: chitanta pleaca direct
   return lista;
 }
 

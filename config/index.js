@@ -40,6 +40,10 @@ const smtp = process.env.SMTP_HOST && !esteTest
   }
   : null;
 
+// RabbitMQ (laboratorul 13), ex. amqp://guest:guest@localhost:5672. Optional: fara el, aplicatia executa comenzile
+// pe loc (chitanta pleaca direct). In teste nu se foloseste niciodata brokerul.
+const rabbitmqUrl = esteTest ? null : (process.env.RABBITMQ_URL || null);
+
 // Adresa publica a aplicatiei, folosita in linkurile din emailuri (fara "/" la final).
 const appUrl = (process.env.APP_URL || `http://localhost:${Number(process.env.PORT) || 3000}`).replace(/\/+$/, '');
 
@@ -63,5 +67,6 @@ module.exports = {
   durataSesiuneOre: 8,
   apiKey,
   smtp,
+  rabbitmqUrl,
   appUrl,
 };

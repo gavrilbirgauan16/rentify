@@ -10,6 +10,7 @@ const path = require('path');
 const context = require('./src/Repository_CodeFirst/context');
 const { container, scopPeCerere } = require('./infrastructura/container'); // Dependency Injection (laboratorul 10)
 const { pornestePlanificatorul } = require('./infrastructura/planificator'); // ce face serverul singur (abonamentele)
+const { pornesteBrokerul } = require('./infrastructura/broker'); // RabbitMQ (laboratorul 13)
 const { incarcaUtilizator } = require('./middleware/autentificare');
 const { pregatesteToken, verificaToken } = require('./middleware/csrf');
 const autentificareRouter = require('./routes/autentificare');
@@ -117,11 +118,14 @@ if (require.main === module) {
   });
   // Verificarea abonamentelor (reinnoiri, reamintiri): doar pe serverul pornit, nu in teste.
   const planificator = pornestePlanificatorul({ container, logger });
+  // RabbitMQ (laboratorul 13): optional; daca e oprit, aplicatia merge si se conecteaza cand porneste el.
+  pornesteBrokerul({ container, logger }).catch((e) => logger.warn(`RabbitMQ: ${e.message}`));
 
-  // La oprire (Ctrl+C sau oprire de catre server) se inchide si conexiunea la baza de date.
+  // La oprire (Ctrl+C sau oprire de catre server) se inchid si conexiunile (RabbitMQ, baza de date).
   const opreste = () => {
     planificator.opreste();
     server.close(async () => {
+      await container.resolve('mesaje').inchide();
       await context.$disconnect();
       process.exit(0);
     });

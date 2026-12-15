@@ -6,6 +6,7 @@ const Evenimente = require('../evenimente');
 
 module.exports = {
   nume: 'jurnal-admin',
+  prioritate: 2,
   la: {
     [Evenimente.ANUNT_APROBAT]: ({ anunt, admin }, scop) => scop.resolve('jurnal').noteaza(admin, 'aprobare', 'anunt', anunt.id, anunt.titlu),
     [Evenimente.ANUNT_RESPINS]: ({ anunt, admin, motiv }, scop) => scop.resolve('jurnal').noteaza(admin, 'respingere', 'anunt', anunt.id, `${anunt.titlu} – motiv: ${motiv}`),

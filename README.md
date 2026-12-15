@@ -14,7 +14,8 @@ Proiect PPAW - Bîrgăuan Gavril, grupa 3711a, USV.
 | Panoul de administrare (randare pe server) | **EJS**, **HTML5**, **CSS3**, **Bootstrap** 5.3, JavaScript în browser |
 | Bază de date | **PostgreSQL**, **Prisma ORM** 7 (Code First, migrări) |
 | Securitate | helmet, express-rate-limit, CSRF, parole **scrypt**, sesiuni cu express-session + connect-pg-simple |
-| Alte librării | Awilix (Dependency Injection), Nodemailer (emailuri), Multer (imagini), morphism (DTO-uri API), Winston (loguri), dotenv |
+| Alte librării | Awilix (Dependency Injection), Nodemailer (emailuri), Multer (imagini), morphism (DTO-uri API), Winston (loguri), amqplib (RabbitMQ), dotenv |
+| Mesaje | **RabbitMQ** 4 (în **Docker** Desktop): coadă de comenzi cu Worker separat și DLQ, publish/subscribe cu exchange fanout |
 | Calitate | ESLint, teste automate (`node:test`), CI cu **GitHub Actions**, Postman (API) |
 | Publicare | **IIS** ca proxy invers (URL Rewrite + Application Request Routing), Task Scheduler (pornire automată) |
 | Arhitectură | MVC + ViewModel, nivel de servicii (logica de business), nivel de acces la date (accesori), API REST, Dependency Injection, cache, evenimente |
@@ -31,6 +32,8 @@ Proiect PPAW - Bîrgăuan Gavril, grupa 3711a, USV.
 5. Migrările creează contul de administrator `admin@rentify.test` fără o parolă folosibilă; i-o pui cu
    `npm run seteaza-parola -- admin@rentify.test ParolaTa123`.
 6. Construiește interfața React: `npm run build --prefix client` (rezultatul, `client/dist/`, îl servește serverul).
+7. (Opțional) RabbitMQ, pentru chitanțe prin coadă (laboratorul 13): vezi [docs/laborator13.md](docs/laborator13.md);
+   în `.env`, `RABBITMQ_URL="amqp://guest:guest@localhost:5672"`. Fără el, aplicația trimite chitanța direct.
 
 ## Pornire
 
@@ -61,6 +64,8 @@ Proiect PPAW - Bîrgăuan Gavril, grupa 3711a, USV.
 | `npm run date-demo -- <parola>` | datele demo (prisma/date-demo.js): planurile cu limitele lor, conturi, proprietăți, anunțuri; anunțurile de test sunt șterse logic. Idempotent, într-o singură tranzacție |
 | `npm run seteaza-parola -- <email> <parola>` | setează parola unui utilizator |
 | `npm run abonamente:verifica` | verifică acum abonamentele (reamintiri, reînnoiri, trecerea pe Gratuit), ca serverul la pornire și la 6 ore |
+| `npm run worker` | Worker-ul de email (laboratorul 13): ia comenzile din coada RabbitMQ `comenzi.email` și trimite chitanțele; se pot porni mai multe |
+| `npm run mesaje:test -- 6 --gresita` | trimite comenzi de test în coadă (fără emailuri reale), plus una greșită care ajunge în DLQ |
 | `npm run iis:instaleaza` / `iis:sterge` | (ca administrator) publică / scoate aplicația din IIS: proiect-mvc-demo.com și proiect-api-demo.com |
 | `npm run test-orm` | laboratorul 4: afișează date din bază prin accesori (aplicație consolă) |
 | `npm run test-orm-loading` | laboratorul 4: compară Eager loading și Lazy loading (numărul de interogări SQL) |
@@ -284,6 +289,8 @@ trimite serverului Node (`npm run server:porneste`, portul 3000). Aplicația nu 
 | 9 – Ștergere fizică și logică | [Ștergerea datelor](#ștergerea-datelor) |
 | 10 – Servicii și Dependency Injection | `servicii/`, `infrastructura/container.js`, [Arhitectura](#arhitectura-servicii-dependency-injection-cache-evenimente) |
 | 11 – Cache și loguri | `servicii/cache.js`, `infrastructura/logger.js` (Winston) |
+| 12 – Code review | DTO-urile în `models/api/`, regulile mutate din controllere în servicii, controllere fără logică |
+| 13 – Evenimente și RabbitMQ | `servicii/evenimente.js` (prioritate), `infrastructura/mesaje.js`, `servicii/comenzi.js`, `scripts/worker-email.js`; [docs/laborator13.md](docs/laborator13.md) |
 
 ## Structura
 
@@ -299,14 +306,14 @@ trimite serverului Node (`npm run server:porneste`, portul 3000). Aplicația nu 
 | `src/TestORM_CodeFirst/` | aplicațiile consolă din laboratorul 4 (`npm run test-orm`, `test-orm-loading`) |
 | `middleware/` | autentificare, roluri, CSRF, limitarea cererilor, încărcarea imaginilor, cheia API, servirea interfeței React |
 | `servicii/` | nivelul de servicii (logica de business): câte un serviciu pe zonă (ex. `anunturiAdmin`, `abonament`, `reinnoiri`), plus parole (scrypt), emailuri, tokenuri, limite, filtre, jurnal, cache, evenimente; `servicii/consumatori/` - cine reacționează la evenimente |
-| `infrastructura/` | containerul de Dependency Injection (`container.js`), abonarea consumatorilor la evenimente (`consumatori.js`), logurile (`logger.js`) și planificatorul (`planificator.js`: ce face serverul singur) |
+| `infrastructura/` | containerul de Dependency Injection (`container.js`), abonarea consumatorilor la evenimente (`consumatori.js`), logurile (`logger.js`), planificatorul (`planificator.js`: ce face serverul singur) și legătura cu RabbitMQ (`mesaje.js`, `broker.js`) |
 | `utils/` | ajutoare pentru controllere (mesaje flash, întoarcerea la lista filtrată) |
 | `config/` | setările citite din `.env` |
 | `prisma/` | schema și migrările (Code First); datele demo (`date-demo.js`, `seed.js`) |
-| `scripts/` | unelte: serverul în fundal, setarea parolei, backup, verificarea abonamentelor, testele de integrare |
+| `scripts/` | unelte: serverul în fundal, setarea parolei, backup, verificarea abonamentelor, testele de integrare, Worker-ul de email |
 | `deploy/iis/` | publicarea în IIS: regulile proxy-ului (`web.config`) și scriptul de instalare |
 | `test/` | teste automate (`node --test`); `test/integrare/` - testele API-ului cu baza de date |
-| `docs/` | colecția Postman |
+| `docs/` | colecția Postman; documentul laboratorului 13 (`laborator13.md`) |
 | `client/` | interfața React: `src/pagini/`, `src/componente/`, `src/api/` (clientul API), `src/sesiune/`, `src/stiluri/` |
 | `uploads/`, `logs/`, `backups/` | create la rulare (pozele încărcate, logurile, copiile bazei); nu intră în Git |
 
@@ -348,6 +355,12 @@ cerere HTTP → rută → controller (fabrică) → serviciu (logica) → acceso
   La fel la abonamente: plata, reînnoirea și reamintirea publică `abonament.plata`, `abonament.reinnoire_curand`,
   `abonament.expirat`, iar emailurile le trimite consumatorul `email-abonament`; la conturi, `cont.parola_schimbata`
   are alerta de securitate pe email.
+  Consumatorii rulează pe rând, după **prioritate** (la aprobare: anunțarea celorlalte instanțe, emailul, jurnalul).
+- **RabbitMQ** (laboratorul 13, opțional): chitanța după plată e o **comandă** (`TrimiteChitanta`) pusă în coada
+  durabilă `comenzi.email`; o procesează Worker-ul (`npm run worker`), cu ack manual, iar cele eșuate ajung în DLQ
+  (`comenzi.email.esuate`). Aprobarea / respingerea unui anunț ajunge prin exchange-ul fanout `evenimente.anunturi` la
+  **toate** instanțele aplicației, care își golesc cache-ul anunțurilor. Fără broker, comanda se execută direct.
+  Detalii, observații și răspunsuri: [docs/laborator13.md](docs/laborator13.md).
 
 ## Securitate
 

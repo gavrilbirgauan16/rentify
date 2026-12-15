@@ -32,3 +32,28 @@ test('cu SMTP completat, aplicatia trimite emailuri reale', () => {
 test('in teste (NODE_ENV=test) nu se trimite niciun email real, chiar daca SMTP e completat', () => {
   assert.equal(smtpActiv({ NODE_ENV: 'test' }), false);
 });
+
+// RabbitMQ (laboratorul 13): optional; in teste nu se foloseste niciodata brokerul real.
+function rabbitmq(envInPlus) {
+  const r = spawnSync(process.execPath, ['-e', 'console.log(JSON.stringify(require("./config").rabbitmqUrl))'], {
+    cwd: path.join(__dirname, '..'),
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      DOTENV_CONFIG_PATH: path.join(__dirname, 'nu-exista.env'),
+      DATABASE_URL: 'postgresql://x:y@localhost:5432/rentify_test',
+      SESSION_SECRET: 'o-cheie-de-test-suficient-de-lunga-0123456789',
+      RABBITMQ_URL: '',
+      NODE_ENV: '',
+      ...envInPlus,
+    },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout.trim());
+}
+
+test('RabbitMQ: adresa din RABBITMQ_URL; fara ea (sau in teste) aplicatia merge fara broker', () => {
+  assert.equal(rabbitmq({ RABBITMQ_URL: 'amqp://guest:guest@localhost:5672' }), 'amqp://guest:guest@localhost:5672');
+  assert.equal(rabbitmq({}), null);
+  assert.equal(rabbitmq({ RABBITMQ_URL: 'amqp://guest:guest@localhost:5672', NODE_ENV: 'test' }), null);
+});

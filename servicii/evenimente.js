@@ -10,11 +10,15 @@
 // Aici fiecare consumator ruleaza separat: daca unul esueaza (ex. serverul de email), ceilalti ruleaza oricum,
 // iar operatia de business (ex. aprobarea) ramane valabila - eroarea doar se noteaza in consola.
 //
+// Ordinea (ExecutionPriority din laboratorul 13): fiecare consumator are o prioritate; cei cu numar mai mic
+// ruleaza primii, unul dupa altul. Ex. la aprobare: intai se anunta celelalte instante (cache), apoi emailul, apoi jurnalul.
+//
 // In container e SINGLETON: abonarile se fac o singura data, la pornire, si trebuie sa existe pentru toate cererile.
 const { EventEmitter } = require('node:events');
 
 // Un logger care nu scrie nimic (pentru magistralele create direct, ex. in teste).
 const TACUT = { error() {} };
+const PRIORITATE_IMPLICITA = 10;
 
 class Evenimente {
   #emitter = new EventEmitter();
@@ -24,31 +28,42 @@ class Evenimente {
     this.#log = logger ? logger.child({ modul: 'evenimente' }) : TACUT;
   }
 
-  // Aboneaza un consumator la un eveniment. nume = cine e (apare in consola daca esueaza).
-  //   evenimente.aboneaza('anunt.aprobat', 'email-proprietar', async (date) => { ... });
-  aboneaza(eveniment, nume, consumator) {
+  // Aboneaza un consumator la un eveniment. nume = cine e (apare in consola daca esueaza);
+  // prioritate = ordinea (mai mic = mai devreme; la egalitate, ordinea abonarii).
+  //   evenimente.aboneaza('anunt.aprobat', 'email-proprietar', async (date) => { ... }, { prioritate: 1 });
+  aboneaza(eveniment, nume, consumator, { prioritate = PRIORITATE_IMPLICITA } = {}) {
     const abonat = (date) => consumator(date);
     abonat.numeConsumator = nume;
+    abonat.prioritate = prioritate;
     this.#emitter.on(eveniment, abonat);
   }
 
-  // Numele consumatorilor abonati la un eveniment (pentru verificare si documentatie).
-  consumatori(eveniment) {
-    return this.#emitter.listeners(eveniment).map((f) => f.numeConsumator);
+  // Abonatii unui eveniment, in ordinea in care ruleaza (sort e stabil: la aceeasi prioritate, ordinea abonarii).
+  #inOrdine(eveniment) {
+    return [...this.#emitter.listeners(eveniment)].sort((a, b) => a.prioritate - b.prioritate);
   }
 
-  // Publica evenimentul catre toti consumatorii, fiecare izolat de ceilalti. Asteapta sa se termine toti si
-  // intoarce ce s-a intamplat cu fiecare: [{ consumator, ok, eroare? }]. NU arunca niciodata erori.
+  // Numele consumatorilor abonati la un eveniment, in ordinea executiei (pentru verificare si documentatie).
+  consumatori(eveniment) {
+    return this.#inOrdine(eveniment).map((f) => f.numeConsumator);
+  }
+
+  // Publica evenimentul catre toti consumatorii, in ordinea prioritatii, fiecare izolat de ceilalti. Asteapta sa se
+  // termine toti si intoarce ce s-a intamplat cu fiecare: [{ consumator, ok, eroare? }]. NU arunca niciodata erori.
   // date = obiect simplu (id-uri, texte), nu entitati din baza de date: consumatorul isi ia singur ce-i mai trebuie.
   async publica(eveniment, date) {
-    const abonati = this.#emitter.listeners(eveniment);
-    const rezultate = await Promise.allSettled(abonati.map((f) => Promise.resolve().then(() => f(date))));
-    return rezultate.map((r, i) => {
-      const consumator = abonati[i].numeConsumator;
-      if (r.status === 'fulfilled') return { consumator, ok: true };
-      this.#log.error(`Consumatorul "${consumator}" a esuat la evenimentul "${eveniment}"`, { eroare: r.reason?.message ?? String(r.reason) });
-      return { consumator, ok: false, eroare: r.reason };
-    });
+    const rezultate = [];
+    for (const f of this.#inOrdine(eveniment)) {
+      const consumator = f.numeConsumator;
+      try {
+        await f(date);
+        rezultate.push({ consumator, ok: true });
+      } catch (eroare) {
+        this.#log.error(`Consumatorul "${consumator}" a esuat la evenimentul "${eveniment}"`, { eroare: eroare?.message ?? String(eroare) });
+        rezultate.push({ consumator, ok: false, eroare });
+      }
+    }
+    return rezultate;
   }
 }
 
