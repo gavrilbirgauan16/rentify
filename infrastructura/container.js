@@ -36,6 +36,8 @@ const PanouAdmin = require('../servicii/panouAdmin');
 const CautareAdmin = require('../servicii/cautareAdmin');
 const Cache = require('../servicii/cache');
 const Evenimente = require('../servicii/evenimente');
+const Mesaje = require('./mesaje');
+const ExpeditorComenzi = require('../servicii/comenzi');
 const { aboneazaConsumatorii } = require('./consumatori');
 const ProprietatiAdmin = require('../servicii/proprietatiAdmin');
 const PlanuriAdmin = require('../servicii/planuriAdmin');
@@ -65,6 +67,10 @@ function creeazaContainer() {
     cache: asClass(Cache).singleton(),
     // Magistrala de evenimente: Singleton - abonarile consumatorilor se fac o data, la pornire, pentru toate cererile.
     evenimente: asClass(Evenimente).singleton(),
+    // RabbitMQ (laboratorul 13): o singura conexiune pentru toata aplicatia (ca IConnection.SingleInstance()),
+    // si expeditorul de comenzi care o foloseste (CommandSender) - tot Singleton.
+    mesaje: asClass(Mesaje).singleton(),
+    comenzi: asClass(ExpeditorComenzi).singleton(),
 
     // Accesorii (NivelAccesDate): cate unul pe cerere (Scoped). Nu tin date intre cereri.
     abonamentAccessor: asClass(AbonamentAccessor).scoped(),
