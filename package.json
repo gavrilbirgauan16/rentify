@@ -14,6 +14,8 @@
     "seteaza-parola": "node scripts/seteaza-parola.js",
     "date-demo": "node prisma/seed.js",
     "abonamente:verifica": "node scripts/verifica-abonamente.js",
+    "worker": "node scripts/worker-email.js",
+    "mesaje:test": "node scripts/trimite-comenzi-test.js",
     "iis:instaleaza": "powershell -NoProfile -ExecutionPolicy Bypass -File deploy/iis/instaleaza.ps1",
     "iis:sterge": "powershell -NoProfile -ExecutionPolicy Bypass -File deploy/iis/instaleaza.ps1 -Sterge",
     "test-orm": "node src/TestORM_CodeFirst/test.js",
@@ -40,6 +42,7 @@
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "amqplib": "2.4.3",
     "awilix": "13.0.5",
     "bootstrap": "5.3",
     "connect-pg-simple": "10.0.0",
