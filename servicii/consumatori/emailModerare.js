@@ -15,6 +15,7 @@ async function anunta(proprietar, construieste) {
 
 module.exports = {
   nume: 'email-proprietar',
+  prioritate: 1,
   la: {
     [Evenimente.ANUNT_APROBAT]: ({ anunt, proprietar }) => anunta(proprietar, (p) => emailuri.anuntAprobat(p, anunt.titlu)),
     [Evenimente.ANUNT_RESPINS]: ({ anunt, proprietar, motiv }) => anunta(proprietar, (p) => emailuri.anuntRespins(p, anunt.titlu, motiv)),

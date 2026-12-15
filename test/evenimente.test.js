@@ -47,14 +47,30 @@ test('publica asteapta consumatorii asincroni sa termine', async () => {
   assert.equal(terminat, true);
 });
 
+test('consumatorii ruleaza in ordinea prioritatii (mai mic = primul), iar o eroare nu opreste ordinea', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const ev = new Evenimente();
+  const ordine = [];
+  ev.aboneaza('test', 'jurnal', async () => { ordine.push('jurnal'); }, { prioritate: 2 });
+  ev.aboneaza('test', 'fara-prioritate', async () => { ordine.push('fara-prioritate'); });
+  ev.aboneaza('test', 'cache', async () => { ordine.push('cache'); throw new Error('cade'); }, { prioritate: 0 });
+  ev.aboneaza('test', 'email', async () => { await new Promise((r) => setTimeout(r, 10)); ordine.push('email'); }, { prioritate: 1 });
+  assert.deepEqual(ev.consumatori('test'), ['cache', 'email', 'jurnal', 'fara-prioritate']);
+  const rezultate = await ev.publica('test', {});
+  // emailul e lent, dar jurnalul (prioritate 2) tot dupa el ruleaza: unul dupa altul, nu in paralel
+  assert.deepEqual(ordine, ['cache', 'email', 'jurnal', 'fara-prioritate']);
+  assert.deepEqual(rezultate.map((r) => [r.consumator, r.ok]), [['cache', false], ['email', true], ['jurnal', true], ['fara-prioritate', true]]);
+});
+
 test('un eveniment fara consumatori nu e o eroare', async () => {
   assert.deepEqual(await new Evenimente().publica('nimeni.nu.asculta', {}), []);
 });
 
-test('in aplicatie, aprobarea si respingerea au cate 2 consumatori independenti', () => {
+test('in aplicatie, aprobarea si respingerea au 3 consumatori independenti, in ordinea prioritatii', () => {
   const ev = container.resolve('evenimente');
   for (const nume of [Evenimente.ANUNT_APROBAT, Evenimente.ANUNT_RESPINS]) {
-    assert.deepEqual(ev.consumatori(nume).sort(), ['email-proprietar', 'jurnal-admin']);
+    // intai celelalte instante (cache, prin RabbitMQ), apoi emailul, apoi jurnalul (laboratorul 13)
+    assert.deepEqual(ev.consumatori(nume), ['anunta-instantele', 'email-proprietar', 'jurnal-admin']);
   }
   assert.equal(ev, container.createScope().resolve('evenimente'), 'Singleton: aceeasi magistrala pentru toate cererile');
 });
